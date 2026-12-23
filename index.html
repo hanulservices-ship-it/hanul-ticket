@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1c. Ticketing Assistance wizard. Pairs with TicketReceiver_V1c.gs and admin V1c. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1d. Ticketing Assistance wizard. Pairs with TicketReceiver_V1c.gs and admin V1d. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Event Ticketing Assistance | Hanul Services</title>
@@ -136,6 +136,7 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:70}
 .rs.r,.livetag{text-align:right}.tl li{text-align:left}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px;animation:beat 1.8s infinite}@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.livedot{animation:none}}
 .opt small{text-align:justify;text-justify:inter-word}details.ad>summary{padding:6px 0}.adrow{border-bottom:1px solid var(--line,#e5e7eb)}.adq{display:flex;align-items:center;gap:10px;margin:0 0 8px 30px}.adq label{font-size:12.5px;margin:0;flex:1}.adq input{width:84px}
+.pref .row{grid-template-columns:minmax(0,1fr) 108px!important}.pref .row.m{grid-template-columns:minmax(0,1fr) 84px 104px!important}.pref .pk input{padding-left:12px;padding-right:38px}.pref .pk .cbb{right:6px}
 .pk input{cursor:pointer;text-overflow:ellipsis}.prow.on{background:var(--pale);font-weight:600}
 .sugs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sugs:empty{display:none}
 .note,.hint,.mini,.opt small,details .in,details .in *,.in.scroll,.in.scroll *,.next li{text-align:left}
@@ -224,6 +225,29 @@ function dressSelect(sel) {
 const dressAll = () => $$('select').forEach(dressSelect);
 new MutationObserver(dressAll).observe(document.documentElement, {childList: true, subtree: true});
 document.addEventListener('click', e => { if (!e.target.closest('.cb')) $$('.cb .plist').forEach(p => p.hidden = true); });
+
+/* type-or-pick fields: <input data-sug="venue"> gets the same dropdown look, free typing still allowed */
+const SUG = {
+  venue: ['SM Mall of Asia Arena', 'Araneta Coliseum', 'Philippine Arena', 'New Frontier Theater', 'SM Mall of Asia Concert Grounds', 'PICC Plenary Hall', 'Newport Performing Arts Theater', 'Waterfront Cebu City Hotel'],
+  site: ['smtickets.com', 'ticketnet.com.ph', 'ticketmax.ph', 'premier.ticketworld.com.ph'],
+  tier: ['VIP', 'VIP Standing', 'Floor', 'Patron', 'Lower Box', 'Upper Box', 'General Admission'],
+  sale: ['General Sale', 'Membership Presale', 'Artist Presale', 'Cardholder Presale']
+};
+function dressInput(inp) {
+  if (inp.dataset.cb) return; inp.dataset.cb = '1';
+  const w = document.createElement('div'); w.className = 'cb'; inp.before(w); w.append(inp);
+  w.insertAdjacentHTML('beforeend', '<button type="button" class="cbb" tabindex="-1" aria-label="Show suggestions"></button><div class="plist" hidden></div>');
+  const btn = w.querySelector('.cbb'), pl = w.querySelector('.plist'); inp.setAttribute('autocomplete', 'off');
+  const draw = all => { const v = inp.value.trim().toLowerCase(), list = SUG[inp.dataset.sug] || [], hits = all || !v ? list : list.filter(x => x.toLowerCase().includes(v) && x.toLowerCase() !== v);
+    pl.innerHTML = hits.map(x => `<button type="button" class="prow">${esc(x)}</button>`).join(''); pl.hidden = !hits.length; };
+  btn.addEventListener('mousedown', e => e.preventDefault());
+  btn.addEventListener('click', () => pl.hidden ? draw(true) : pl.hidden = true);
+  inp.addEventListener('input', e => { if (e.isTrusted) draw(false); });
+  inp.addEventListener('blur', () => setTimeout(() => pl.hidden = true, 160));
+  pl.addEventListener('mousedown', e => e.preventDefault());
+  pl.addEventListener('click', e => { const b = e.target.closest('.prow'); if (!b) return; inp.value = b.textContent; pl.hidden = true; inp.dispatchEvent(new Event('input', {bubbles: true})); });
+}
+new MutationObserver(() => $$('input[data-sug]').forEach(dressInput)).observe(document.documentElement, {childList: true, subtree: true});
 const TERMS = "<h4>1. Privacy &amp; Account Security<\/h4><ul><li><strong>Data Collection:<\/strong> Hanul Services collects personal information (Name, Email, Mobile Number), payment and refund details, and Ticketing Website credentials solely to access your account for purchase assistance.<\/li><li><strong>Security Recommendation:<\/strong> For your safety, clients are highly advised to change their website credentials immediately upon completion of the request.<\/li><\/ul><h4>2. Payment &amp; Settlement<\/h4><ul><li><strong>Payment Timeline:<\/strong> Full payment (ticket price plus the {FEE} assistance fee) must be settled no later than {CUT} before the ticket sale begins. Paying at least one (1) day ahead is recommended. A request holds a slot only once payment proof is uploaded.<\/li><li><strong>Full Payment Rule:<\/strong> Incomplete payments will not be entertained; the request will be cancelled immediately, and any partial amount will be refunded.<\/li><li><strong>No Cancellations:<\/strong> Once a transaction is confirmed or the ticketing window has opened, no cancellation or change requests will be allowed or entertained. All payments made up to this point become non-refundable if the ticket is successfully secured.<\/li><\/ul><h4>3. Service Execution<\/h4><ul><li><strong>Seat Selection:<\/strong> We strive to secure your primary desired seat. If unavailable, we will attempt to secure your listed alternatives or any remaining seats only with your prior permission.<\/li><li><strong>Service Duration:<\/strong> Our assistance is limited to a maximum of two (2) hours per request, regardless of whether the event is marked as \"sold out\" earlier.<\/li><li><strong>Manual Assistance:<\/strong> Hanul Services does not use automated bots; all ticketing assistance is performed manually to remain compliant with ticketing platforms.<\/li><li><strong>Execution Channels (Online vs. Offline):<\/strong> Hanul Services operates primarily via official digital ticketing portals, as modern platform transitions (such as SM Ticketmaster PH, Ticketnet Online, and events by major organizers like Live Nation PH and PULP) preferentially prioritize web-based queues. However, in cases where a promoter explicitly confirms simultaneous physical/offline outlet sales (e.g., at SM Malls), Hanul Services reserves the right to deploy physical queuing execution at its sole discretion, based on venue viability and operational capacity. If physical deployment is utilized, the standard {FEE} assistance fee rules still apply.<\/li><li><strong>Crucial Window:<\/strong> The first 30 minutes of a sale are critical. Please expect a delay in communication as our team focuses entirely on the queue.<\/li><\/ul><h4>4. Refunds &amp; Failures<\/h4><ul><li><strong>Unsuccessful Purchase:<\/strong> If Hanul Services fails to secure your ticket, a refund consisting of 100% of the base ticket price and {REFUND} of our Assistance Fee will be issued. The remaining {KEEP} of the assistance fee is strictly retained as a non-refundable \"Service &amp; Time Fee\" to cover operational queuing labor, platform deployment, and processing costs.<\/li><li><strong>Refund Processing:<\/strong> All eligible refunds are processed via <strong>InstaPay or Wise (for overseas clients)<\/strong> within 24 hours after the ticket sale window officially ends. Hanul Services is not liable for any minor external bank transfer or processing fees incurred during the refund transaction.<\/li><\/ul><h4>5. Ticket Claiming<\/h4><ul><li><strong>Client Responsibility:<\/strong> The ticket/voucher remains strictly under the client's name. Hanul Services will not provide authorization letters or IDs for claiming.<\/li><li><strong>Redemption:<\/strong> Clients are entirely responsible for redeeming their own physical tickets using the vouchers secured during the assistance.<\/li><\/ul><h4>6. Data Retention<\/h4><ul><li>Ticketing website login details are erased from our records a few days after the sale date. Please change your password before and after the sale.<\/li><li>Uploaded payment screenshots and refund QR images are deleted about 60 days after the sale date, once nothing is left to refund.<\/li><\/ul>";
 const SAVE_KEY = 'hanul_ticket_v1', LAST_KEY = 'hanul_ticket_last';
 let SET = DEF_SETTINGS, EVENTS = [], step = 1, busy = false, sent = false, mode = 'new', pend = null, clockSkew = 0;
@@ -289,13 +313,13 @@ function s1() {
   const e = ev();
   let h = EVENTS.length > 1 ? field('eventId', '', `<div class="opts" role="radiogroup">${EVENTS.map(x => opt('event', x.id, x.id === D.eventId, esc(x.name), esc(x.venue), x.state === 'soon' ? '<span class="pill low">Opens soon</span>' : '')).join('')}</div>`) : '';
   if (e) {
-    h += safeUrl(e.poster) ? `<a href="${esc(e.poster)}" target="_blank" rel="noopener"><img class="banner" src="${esc(e.poster)}" alt="${esc(e.name)} poster"></a>` : `<div class="hero">${esc(e.name)}</div>`;
+    h += safeUrl(e.poster) ? `<a href="${esc(e.poster)}" target="_blank" rel="noopener"><img class="banner" src="${esc(e.poster)}" alt="${esc(e.name)} poster"></a>` : '';
     h += `<div class="note ev" style="margin-top:0"><b>${esc(e.name)}</b><span>Show: ${when(toMs(e.showAt))}</span><span>Venue: ${esc(e.venue)}</span><span>Ticketing site: ${esc(e.website)}</span></div>`;
-    h += `<p style="margin:10px 0 0"><button type="button" class="btn o sm" data-act="share">Share this event</button></p>`;
+    h += `<p style="margin:8px 0 0;text-align:right"><button type="button" class="linkbtn" data-act="share">Share this event</button></p>`;
     if (e.state === 'soon') h += `<div class="note warn"><b>Opens soon!</b> Requests are not open for this event yet. Please check back soon.</div>`;
     if (e.note) h += `<div class="note warn pre">${esc(e.note)}</div>`;
     if (safeUrl(e.seatPlan)) h += det('seat', 'Seat plan and prices', `<img class="pic" loading="lazy" src="${esc(e.seatPlan)}" alt="Seat plan">`);
-    if (e.state !== 'soon') h += `<div class="note"><b>Before you start, please check:</b><ul style="margin:6px 0 0;padding-left:18px"><li>Your ${esc(e.website)} account is verified</li><li>You can change to a temporary password</li><li>You can pay before the deadline</li><li>You have Viber or Messenger for the OTP on sale day</li><li>A ticket is <b>not guaranteed</b></li></ul></div>`;
+    if (e.state !== 'soon') h += det('before', 'Before you start', `<ul style="margin:0;padding-left:18px"><li>Your ${esc(e.website)} account is verified</li><li>You can change to a temporary password</li><li>You can pay before the deadline</li><li>You have Viber or Messenger for the OTP on sale day</li><li>A ticket is <b>not guaranteed</b></li></ul>`);
     h += field('saleId', '', `<span class="lbl2" style="margin-top:14px">Which ticketing date should we queue for?</span><div class="opts" role="radiogroup">${e.sales.map(s => opt('sale', s.id, s.id === D.saleId, esc(s.label), when(toMs(s.at)) + (e.state === 'soon' ? '' : '<br>Pay by ' + when(deadline(e, s))), slotPill(e, s), !openSale(e, s))).join('')}</div>`);
     const s = sale(); if (s && s.requirement) h += chk('member', `My ticketing account already has: <b>${esc(s.requirement)}</b>`);
   }
@@ -310,7 +334,7 @@ function s2() {
   const e = ev(), ranks = ['1st choice', '2nd choice', '3rd choice'], qtys = Array.from({length: e.maxQty}, (_, i) => i + 1);
   const qsel = (p, i) => `<select data-p="${i}" data-f="qty" aria-label="Number of tickets">${qtys.map(q => `<option value="${q}"${q == p.qty ? ' selected' : ''}>${q} pc${q > 1 ? 's' : ''}</option>`).join('')}</select>`;
   let h = D.prefs.map((p, i) => `<div class="pref"><div class="hd"><span>${ranks[i]}</span>${i ? `<button type="button" data-act="rm" data-v="${i}">Remove</button>` : ''}</div>${e.tiers.length
-    ? `<div class="row"><select data-p="${i}" data-f="tier" aria-label="Ticket tier"><option value="">Select tier…</option>${e.tiers.map(t => `<option value="${esc(t.id)}"${t.id === p.tier ? ' selected' : ''}>${esc(t.name)} · ${money(t.price)}</option>`).join('')}</select>${qsel(p, i)}</div>`
+    ? `<div class="row"><select data-p="${i}" data-f="tier" aria-label="Ticket tier"><option value="">Select tier…</option>${e.tiers.map(t => `<option value="${esc(t.id)}"${t.id === p.tier ? ' selected' : ''}>${esc(t.name)} · ₱${Number(t.price).toLocaleString('en-PH')}</option>`).join('')}</select>${qsel(p, i)}</div>`
     : `<div class="row m"><input data-p="${i}" data-f="name" value="${esc(p.name)}" placeholder="Tier name" maxlength="60" aria-label="Tier name"><input data-p="${i}" data-f="price" value="${esc(p.price)}" inputmode="decimal" placeholder="Price each" aria-label="Price per ticket">${qsel(p, i)}</div>`}</div>`).join('');
   if (D.prefs.length < 3) h += `<button type="button" class="btn o sm" data-act="add">+ Add a backup choice</button>`;
   h = field('prefs', '', h) + `<p class="mini">You pay for your most expensive choice. Any excess is refunded.</p>`;
@@ -321,7 +345,7 @@ function s3() {
   let h = field('name', 'Full name', inp('name', D.name, 'type="text" autocomplete="name" maxlength="80"'));
   h += field('email', 'Email <small>(all updates are sent here)</small>', inp('email', D.email, 'type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120"') + '<div class="sugs" id="emailSug"></div>');
   h += field('mobile', 'Mobile number', inp('mobile', D.mobile, 'type="tel" autocomplete="tel" placeholder="09171234567" maxlength="25"'));
-  h += `<div class="note warn" style="margin:0 0 14px"><b>Ticketing website login.</b> Change to a temporary password first, then change it back after the sale. Never reuse your email or bank password.</div>`;
+  h += `<div class="note warn" style="margin:0 0 14px"><b>Use a temporary password</b>, then change it back after the sale.</div>`;
   h += field('login', `Login email or username for ${esc(ev().website)}`, inp('login', D.login, 'type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="150"'));
   h += field('password', 'Temporary password', `<div class="pw">${inp('password', D.password, 'type="password" autocomplete="new-password" maxlength="150"')}<button type="button" class="btn o sm" data-act="show">Show</button></div>`);
   h += field('otpApp', '', `<span class="lbl2">Where can we ask for your OTP on sale day?</span><div class="opts two" role="radiogroup">${opt('otpapp', 'Viber', D.otpApp === 'Viber', 'Viber')}${opt('otpapp', 'Messenger', D.otpApp === 'Messenger', 'Messenger')}</div>`);
@@ -352,12 +376,13 @@ function s4() {
 }
 function s5() {
   const e = ev(), s = sale(), q = quote(), full = left(e, s) === 0;
-  let h = field('payNow', '', `<span class="lbl2">When will you pay?</span><div class="opts" role="radiogroup">${opt('paynow', 'now', D.payNow === 'now', 'Pay now', 'Hold your slot, pay, upload proof', '', full)}${opt('paynow', 'later', D.payNow === 'later', 'Pay later', 'No slot is held until you pay. Deadline: ' + when(deadline(e, s)), '', full)}</div>`);
+  let h = field('payNow', '', `<span class="lbl2">When will you pay?</span><div class="opts" role="radiogroup">${opt('paynow', 'now', D.payNow === 'now', 'Pay now', 'Hold your slot, pay, upload proof', '', full)}${opt('paynow', 'later', D.payNow === 'later', 'Pay later', 'No slot held until you pay', '', full)}</div>`);
   if (D.payNow === 'now') h += payBlock(q.total, D);
   h += field('refundMethod', '', `<span class="lbl2" style="margin-top:14px">Where should we send a refund, if any?</span><div class="opts two" role="radiogroup">${opt('rm2', 'InstaPay', D.refundMethod === 'InstaPay', 'Bank / E-wallet', 'InstaPay')}${opt('rm2', 'Wise', D.refundMethod === 'Wise', 'Wise', 'For overseas clients')}</div>`);
   if (D.refundMethod) h += field('refundText', D.refundMethod === 'Wise' ? 'Wise email' : 'Bank or e-wallet, account name and number', inp('refundText', D.refundText, 'type="text" maxlength="200"'))
     + (D.refundMethod === 'InstaPay' ? field('refundFiles', '', `<span class="lbl2">Or upload your InstaPay QR</span>` + uploader('refundFiles', D, 1, 'Add QR image')) : '');
-  h += field('notes', 'Notes <small>(optional)</small>', `<textarea id="notes" data-k="notes" maxlength="500" placeholder="Seat section preference, seats together, etc.">${esc(D.notes)}</textarea>`);
+  if (D.notes) opened.add('notes');
+  h += det('notes', 'Add a note (optional)', field('notes', '', `<textarea id="notes" data-k="notes" maxlength="500" aria-label="Note" placeholder="Seat section preference, seats together, etc.">${esc(D.notes)}</textarea>`));
   return sec(5, 'Payment', h);
 }
 function progress() {
@@ -564,7 +589,7 @@ $('#rvOk').onclick = () => { $('#rvw').style.display = 'none'; send(); };
 async function send() {
   if (busy) return;
   const e = ev(), s = sale(), payNow = D.payNow === 'now';
-  const body = {action: 'submit', v: 'V1c', otp: D.otpApp + ': ' + D.otpId.trim(), requestId: D.rid, eventId: e.id, saleId: s.id, prefs: prefList(), fallback: D.fallback === 'yes', name: D.name.trim(), email: D.email.trim(), mobile: D.mobile.trim(), login: D.login.trim(), password: D.password,
+  const body = {action: 'submit', v: 'V1d', otp: D.otpApp + ': ' + D.otpId.trim(), requestId: D.rid, eventId: e.id, saleId: s.id, prefs: prefList(), fallback: D.fallback === 'yes', name: D.name.trim(), email: D.email.trim(), mobile: D.mobile.trim(), login: D.login.trim(), password: D.password,
     agreed: true, payNow, method: D.method, proof: payNow ? D.proof : [], refundMethod: D.refundMethod, refundText: D.refundText.trim(), refundFiles: D.refundFiles, notes: D.notes.trim(), hp: $('#hp').value, openMs: Date.now() - T0};
   try { const r = await withOverlay('Sending to the Hanul team…', () => api(body)); done(r, deadline(e, s)); }
   catch (x) { if (x.code === 'full' || x.code === 'closed') { HOLD = null; await load(); go(1); } $('#formErr').textContent = x.message; }
