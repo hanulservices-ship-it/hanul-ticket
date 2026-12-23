@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1d. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1c.gs and index V1d. Rename to admin.html when uploading. -->
+<!-- VERSION: V1e. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1e.gs and index V1e. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -133,6 +133,7 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:70}
 .rs.r,.livetag{text-align:right}.tl li{text-align:left}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px;animation:beat 1.8s infinite}@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.livedot{animation:none}}
 .opt small{text-align:justify;text-justify:inter-word}details.ad>summary{padding:6px 0}.adrow{border-bottom:1px solid var(--line,#e5e7eb)}.adq{display:flex;align-items:center;gap:10px;margin:0 0 8px 30px}.adq label{font-size:12.5px;margin:0;flex:1}.adq input{width:84px}
+.shot{display:block;max-width:100%;max-height:180px;border-radius:12px;margin-bottom:8px}#q,#code{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;min-width:0}#code::placeholder{letter-spacing:normal}#code{letter-spacing:6px;text-align:center;font-weight:600}
 .f{min-width:0}.steps{margin:0 0 12px;padding-left:20px;font-size:14px;text-align:left}textarea#paste{min-height:96px}details.more{margin-top:6px}.box .mini{margin-bottom:8px}.tr .cb input{padding-right:42px}
 .pk input{cursor:pointer;text-overflow:ellipsis}.prow.on{background:var(--pale);font-weight:600}
 .wrap{max-width:640px;padding-bottom:110px;display:grid;gap:16px}
@@ -225,26 +226,42 @@ let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.clas
 async function api(body) {
   const r = await fetch(CFG.SUBMIT_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
   const j = await r.json();
-  if (!j.ok) { if (j.code === 'auth') { TOKEN = ''; try { sessionStorage.removeItem('hanul_admin'); } catch (e) {} login(); } throw new Error(j.error); }
+  if (!j.ok) { if (j.code === 'auth') { TOKEN = ''; try { localStorage.removeItem('hanul_admin'); } catch (e) {} login(); } throw new Error(j.error); }
   return j;
 }
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const f = (label, path, val, type = 'text', hint = '', sug = '') => `<div class="f"><label class="lbl2">${label}</label>${type === 'area'
   ? `<textarea data-path="${path}">${esc(val)}</textarea>` : `<input type="${type}" data-path="${path}"${sug ? ` data-sug="${sug}"` : ''} value="${esc(val)}">`}${hint ? `<div class="mini">${hint}</div>` : ''}</div>`;
+const photo = (label, path, val) => `<div class="f"><span class="lbl2">${label}</span>${/^https:/.test(val) ? `<img class="shot" src="${esc(val)}" alt="${label}">` : ''}<label class="addf">＋ ${val ? 'Change photo' : 'Upload a photo from this phone'}<input type="file" accept="image/jpeg,image/png" data-up="${path}"></label><input type="url" data-path="${path}" value="${esc(val)}" placeholder="or paste an image link" aria-label="${label} link"><div class="mini">Clients can see this picture.</div></div>`;
 const tick = (label, path, on) => `<div class="f"><label class="chk"><input type="checkbox" data-path="${path}"${on ? ' checked' : ''}><span>${label}</span></label></div>`;
 
 function login() {
   $('#bar').hidden = true;
-  $('#app').innerHTML = `<section class="sec"><h2>Sign in</h2><div class="f"><label class="lbl2" for="key">Admin key</label><input type="password" id="key" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="mini">Hint: Hanul + YYYYMMDD + time now (24-hour, Philippine time). Example for Dec 23, 2026 at 3:42 PM: Hanul202612231542</div></div>
-    <div class="f"><label class="lbl2" for="pin">Secret PIN</label><input type="password" id="pin" inputmode="numeric" autocomplete="current-password"></div><button class="btn p full" id="in" type="button">Sign in ›</button><div class="err" id="le"></div></section>`;
-  $('#in').onclick = async () => {
-    $('#le').textContent = 'Checking…';
-    try {
-      TOKEN = (await api({action: 'adminAuth', key: $('#key').value.trim(), pin: $('#pin').value.trim()})).token;
-      try { sessionStorage.setItem('hanul_admin', TOKEN); } catch (e) {}
-      if (dirty && C) { $('#bar').hidden = false; tab = 'events'; render(); toast('Signed in again. Tap Save changes.'); } else await load();
-    } catch (e) { if ($('#le')) $('#le').textContent = e.message; }
+  $('#app').innerHTML = `<section class="sec"><h2>Sign in to admin</h2><p class="mini" style="margin:0 0 14px">Only the Hanul team can open this page. We email you a 6-digit code, and this phone stays signed in for 7 days.</p>
+    <button class="btn p full" id="send" type="button">Email me a login code</button>
+    <div class="f" style="margin-top:16px"><label class="lbl2" for="code">Login code</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"><div class="note" style="margin:8px 0 0">💡 Hint: check your Gmail for the subject that starts with <b>[Hanul Admin]</b>. The code works for 10 minutes.</div></div>
+    <button class="btn o full" id="in" type="button">Open admin ›</button><div class="err" id="le" role="alert"></div></section>`;
+  const say = t => { if ($('#le')) $('#le').textContent = t; };
+  $('#send').onclick = async () => {
+    $('#send').disabled = true; say('Sending your code…');
+    try { const r = await api({action: 'adminCode'}); say('Code sent to ' + r.to + '.'); $('#code').focus(); } catch (e) { say(e.message); }
+    if ($('#send')) $('#send').disabled = false;
   };
+  const go = async () => {
+    say('Checking…');
+    try {
+      TOKEN = (await api({action: 'adminAuth', code: $('#code').value.trim()})).token;
+      try { localStorage.setItem('hanul_admin', TOKEN); } catch (e) {}
+      if (dirty && C) { $('#bar').hidden = false; tab = 'events'; render(); toast('Signed in again. Tap Save changes.'); } else await load();
+    } catch (e) { say(e.message); }
+  };
+  $('#in').onclick = go;
+  $('#code').oninput = e => { if (/^\d{6}$/.test(e.target.value)) go(); };
+}
+async function signOut() {
+  if (dirty && !confirm('You have unsaved changes. Sign out anyway?')) return;
+  try { await api({action: 'adminSignOut', token: TOKEN}); } catch (e) {}
+  TOKEN = ''; C = null; REQ = null; dirty = false; tab = 'events'; try { localStorage.removeItem('hanul_admin'); } catch (e) {} login();
 }
 async function load() {
   if (CFG.SUBMIT_URL) { const r = await api({action: 'adminGet', token: TOKEN}); C = r.config; counts = r.counts; }
@@ -256,28 +273,35 @@ const open = new Set();
 const TABS = [['events', 'Events'], ['requests', 'Requests'], ['day', 'Sale day'], ['totals', 'Totals']];
 const nav = () => `<nav class="tabs">${TABS.map(([v, t]) => `<button type="button" data-tab="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</nav>`;
 function render() {
+  if (tab === 'requests') queueMicrotask(applySearch);
   $('#bar').hidden = tab !== 'events';
   if (tab !== 'events') { $('#app').innerHTML = nav() + (!CFG.SUBMIT_URL ? '<div class="note warn">This tab needs your live script URL.</div>' : !REQ ? '<section class="sec"><p class="pmsg">Loading requests…</p></section>' : {requests: requestsTab, day: dayTab, totals: totalsTab}[tab]()); return; }
   const S = C.settings;
   let h = CFG.SUBMIT_URL ? '' : `<div class="note warn" style="margin:0"><b>Demo mode.</b> Changes stay in this browser only. Paste your script URL into CFG to go live.</div>`;
   h += readBox();
   h += `<section class="sec"><h2>Events</h2>`;
-  h += C.events.map((e, i) => {
+  const cards = C.events.map((e, i) => {
     const p = `events.${i}`;
     return `<details class="evd" data-i="${i}"${open.has(e.id) ? ' open' : ''}><summary>${esc(e.name || 'New event')} ${stateOf(e) === 'open' ? '' : '(' + ({soon: 'opens soon', closed: 'draft', cancelled: 'cancelled'}[stateOf(e)]) + ')'}</summary><div class="in">
-    <div class="f"><label class="lbl2">Status</label><select data-path="${p}.state">${[['closed', 'Draft (hidden, can still pay)'], ['soon', 'Opens soon (no requests yet)'], ['open', 'Open to clients'], ['cancelled', 'Cancelled (no payments)']].map(([v, t]) => `<option value="${v}"${stateOf(e) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="f"><label class="lbl2">Status</label><select data-path="${p}.state">${[['closed', 'Draft: hidden'], ['soon', 'Opens soon: preview only'], ['open', 'Open: accepting requests'], ['cancelled', 'Cancelled: no payments']].map(([v, t]) => `<option value="${v}"${stateOf(e) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     ${f('Event name', p + '.name', e.name)}${f('Venue', p + '.venue', e.venue, 'text', '', 'venue')}${f('Show date and time (PHT)', p + '.showAt', e.showAt, 'datetime-local')}${f('Ticketing website', p + '.website', e.website, 'text', '', 'site')}
-    <span class="lbl2">Ticketing dates</span>${e.sales.map((s, j) => `<div class="box">${f('Label', `${p}.sales.${j}.label`, s.label, 'text', '', 'sale')}${f('Sale opens (PHT)', `${p}.sales.${j}.at`, s.at, 'datetime-local')}<div class="mini" data-payby="${i}.${j}">${payBy(e, s)}</div>${f('Requirement (optional)', `${p}.sales.${j}.requirement`, s.requirement)}<div class="mini">Slots taken: ${counts[e.id + '|' + s.id] || 0}</div>${e.sales.length > 1 ? `<button type="button" class="btn o sm" data-a="delSale" data-i="${i}" data-j="${j}">Remove date</button>` : ''}</div>`).join('')}
+    <span class="lbl2">Ticketing dates</span>${e.sales.map((s, j) => `<div class="box">${f('Label', `${p}.sales.${j}.label`, s.label, 'text', '', 'sale')}${f('Sale opens (PHT)', `${p}.sales.${j}.at`, s.at, 'datetime-local')}<div class="mini" data-payby="${i}.${j}">${payBy(e, s)}</div>${f('What the client account needs (optional)', `${p}.sales.${j}.requirement`, s.requirement)}<div class="mini">Slots taken: ${counts[e.id + '|' + s.id] || 0}</div>${e.sales.length > 1 ? `<button type="button" class="btn o sm" data-a="delSale" data-i="${i}" data-j="${j}">Remove date</button>` : ''}</div>`).join('')}
     <p style="margin:0 0 14px"><button type="button" class="btn o sm" data-a="addSale" data-i="${i}">+ Add date</button></p>
     <span class="lbl2">Ticket tiers and prices (PHP)</span>${e.tiers.map((t, j) => `<div class="tr"><input type="text" data-sug="tier" data-path="${p}.tiers.${j}.name" value="${esc(t.name)}" placeholder="Tier"><input type="number" data-path="${p}.tiers.${j}.price" value="${esc(t.price)}" placeholder="Price"><button type="button" class="x" data-a="delTier" data-i="${i}" data-j="${j}" aria-label="Remove tier">×</button></div>`).join('')}
     <p style="margin:0 0 14px"><button type="button" class="btn o sm" data-a="addTier" data-i="${i}">+ Add tier</button></p>
-    ${more(e.id, 'More options', `${f('Client slots per sale', p + '.slots', e.slots, 'number')}${f('Max tickets per client', p + '.maxQty', e.maxQty, 'number')}${f('Payment deadline (hours before the sale)', p + '.cutoffHours', e.cutoffHours, 'number')}
-    ${f('Note shown to clients', p + '.note', e.note, 'area')}${f('Poster image link (https)', p + '.poster', e.poster, 'url')}${f('Seat plan image link (https)', p + '.seatPlan', e.seatPlan, 'url')}
+    ${more(e.id, 'More options', `${f('How many clients can you take per sale date?', p + '.slots', e.slots, 'number')}${f('Most tickets one client can ask for', p + '.maxQty', e.maxQty, 'number')}${f('Close payments how many hours before the sale?', p + '.cutoffHours', e.cutoffHours, 'number')}
+    ${f('Extra note that clients will see', p + '.note', e.note, 'area')}${photo('Event poster', p + '.poster', e.poster)}${photo('Seat plan picture', p + '.seatPlan', e.seatPlan)}
     <div class="mini" style="margin-bottom:10px">Direct link: https://ticketassist.hanulservices.com/?event=${esc(e.id)}</div>
     <button type="button" class="btn o sm" data-a="dup" data-i="${i}">Duplicate</button> <button type="button" class="btn o sm" data-a="del" data-i="${i}">Delete</button>`)}</div></details>`;
-  }).join('') + `<p><button type="button" class="btn p sm" data-a="addEvent">+ New blank event</button></p></section>`;
+  });
+  const past = e => e.sales.length && e.sales.every(x => x.at && new Date(x.at + ':00+08:00').getTime() < Date.now() - 86400000);
+  h += cards.filter((c, i) => !past(C.events[i])).join('') + `<p><button type="button" class="btn p sm" data-a="addEvent">+ Create an empty event</button></p>`;
+  const old = cards.filter((c, i) => past(C.events[i]));
+  if (old.length) h += more('past', `Past events (${old.length})`, old.join(''));
+  h += `</section>`;
   h += `<section class="sec">${more('fees', 'Fees &amp; payment settings', `${f('Assistance fee %', 'settings.feeRate', Math.round(S.feeRate * 10000) / 100, 'number')}${f('Fee refunded if unsuccessful %', 'settings.refundShare', Math.round(S.refundShare * 10000) / 100, 'number')}${f('Contact link', 'settings.contactUrl', S.contactUrl, 'url')}
   ${S.methods.map((m, i) => `<div class="box">${tick('<b>Show this method</b>', `settings.methods.${i}.on`, m.on)}${f('Name', `settings.methods.${i}.label`, m.label)}${f('Instructions', `settings.methods.${i}.info`, m.info, 'area')}${f('QR image link', `settings.methods.${i}.qr`, m.qr)}${f('Payment page link', `settings.methods.${i}.link`, m.link)}</div>`).join('')}`)}</section>`;
+  if (CFG.SUBMIT_URL) h += `<p style="text-align:center"><button type="button" class="btn o sm" data-a="signout">Sign out of this phone</button></p>`;
   $('#app').innerHTML = nav() + h;
 }
 const moreOpen = new Set();
@@ -312,11 +336,11 @@ Rules:
 Here is the information:
 `;
 function readBox() {
-  return `<section class="sec"><h2>Read page</h2><ol class="steps"><li>Tap <b>Copy prompt</b>.</li><li>Paste it in ChatGPT, then add the page text or photo.</li><li>Paste the answer below and tap <b>Fill fields</b>.</li></ol>
-  <p style="margin:0 0 12px"><button type="button" class="btn o sm" data-a="copyPrompt">Copy prompt</button></p>
+  return `<section class="sec"><h2>Fill an event from a ticket page</h2><ol class="steps"><li>Tap <b>Copy the instructions</b>.</li><li>Paste them in ChatGPT, then add the ticket page text or a photo of the announcement.</li><li>Copy ChatGPT's answer, paste it below and tap <b>Fill the event form</b>.</li></ol>
+  <p style="margin:0 0 12px"><button type="button" class="btn o sm" data-a="copyPrompt">Copy the instructions</button></p>
   <div class="f"><label class="lbl2">Put the details into</label><select id="target"><option value="">A new event</option>${C.events.map(e => `<option value="${esc(e.id)}"${e.id === target ? ' selected' : ''}>${esc(e.name || 'Unnamed event')}</option>`).join('')}</select></div>
   <div class="f"><label class="lbl2" for="paste">AI answer</label><textarea id="paste" rows="4" placeholder="Paste the answer here">${esc(pasted)}</textarea></div>
-  <button type="button" class="btn p full" data-a="fill">Fill fields</button>${readMsg ? `<div class="note warn" role="status">${readMsg}</div>` : ''}</section>`;
+  <button type="button" class="btn p full" data-a="fill">Fill the event form</button>${readMsg ? `<div class="note warn" role="status">${readMsg}</div>` : ''}</section>`;
 }
 function parseAnswer(t) {
   const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i < 0 || j < i) return null;
@@ -360,19 +384,32 @@ function actions(r) {
   if (['VERIFIED', 'SECURED', 'UNSUCCESSFUL'].includes(st) && !done) h += b('secured', 'Secured…') + b('unsuccessful', 'Unsuccessful');
   if (['SECURED', 'UNSUCCESSFUL', 'OVERFLOW'].includes(st) && !done && (st === 'OVERFLOW' || Number(r['Refund due']) > 0)) h += b('refunded', 'Mark refunded');
   if ((st === 'OVERFLOW' && !done) || st === 'REJECTED') h += b('accept', 'Accept into slot');
-  return h ? `<div class="acts">${h}</div>` : '';
+  return `<div class="acts">${h}${b('copymsg', 'Copy message')}</div>`;
 }
 const files = (label, v) => String(v || '').split('\n').filter(u => /^https:/.test(u)).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${label} ${i + 1}</a>`).join(' · ');
-const card = r => `<div class="box rq"><div class="hd"><b>${esc(r.Name)}</b><span class="tag">${esc(String(r.Status).replace(/_/g, ' '))}</span></div>
+const card = r => `<div class="box rq" data-q="${esc([r.Name, r.Reference, r.Email, r.Mobile, r.Event].join(' ').toLowerCase())}"><div class="hd"><b>${esc(r.Name)}</b><span class="tag">${esc(String(r.Status).replace(/_/g, ' '))}</span></div>
   <div>${esc(r.Reference)} · ${esc(r.Event)} · ${esc(r.Sale)}</div><div>${esc(r.Email)} · ${esc(r.Mobile)}</div>
   <div class="pre" style="white-space:pre-line;margin:6px 0">${esc(r.Preferences)}</div><div>If unavailable: ${esc(r.Fallback)}</div>
   <div><b>Total ${money(r['Total to pay'])}</b>${r['Payment method'] ? ' · ' + esc(r['Payment method']) : ''}</div>
   ${r.Secured ? `<div>Secured: ${esc(r.Secured)}</div>` : ''}${Number(r['Refund due']) ? `<div>Refund due ${money(r['Refund due'])}${r['Refunded at'] ? ' · sent ' + esc(r['Refunded at'].replace('T', ' ')) : ''}</div>` : ''}
   <div>Refund to: ${esc(r['Refund method'])} ${esc(r['Refund details'])} ${files('QR', r['Refund file'])}</div>${r['Payment proof'] ? `<div>${files('Proof', r['Payment proof'])}</div>` : ''}${r['Reject reason'] ? `<div>Rejected: ${esc(r['Reject reason'])}</div>` : ''}${r.Notes ? `<div>Notes: ${esc(r.Notes)}</div>` : ''}${actions(r)}</div>`;
+let qText = '';
+function applySearch() { const q = qText.trim().toLowerCase(); $$('.rq[data-q]').forEach(x => x.hidden = !!q && !x.dataset.q.includes(q)); }
+function message(r) {
+  const link = 'https://ticketassist.hanulservices.com/?ref=' + encodeURIComponent(r.Reference), st = r.Status, sent = r['Refunded at'];
+  const what = {PENDING_PAYMENT: `we received your request. Please pay ${money(r['Total to pay'])} before the deadline. Your slot is reserved only after you pay.`,
+    PAID_REVIEW: 'we received your payment proof. We are checking it now.', VERIFIED: 'your payment is confirmed and your slot is reserved. Please stay reachable on sale day for the OTP.',
+    REJECTED: `we could not accept your payment proof${r['Reject reason'] ? ' (' + r['Reject reason'] + ')' : ''}. Please upload a new one using the link below.`,
+    OVERFLOW: `the slots were already full when your payment arrived. ${sent ? 'Your full refund has been sent.' : 'We will refund your full payment.'}`,
+    SECURED: `good news, we got your ticket: ${String(r.Secured || '').replace(/ @.*/, '')}. Please change your ticketing password now.`,
+    UNSUCCESSFUL: 'sorry, we were not able to get a ticket this time. Please change your ticketing password now.', CANCELLED: 'your request has been cancelled.'}[st] || 'here is an update on your request.';
+  const refund = ['SECURED', 'UNSUCCESSFUL'].includes(st) && Number(r['Refund due']) > 0 ? ` Your refund of ${money(r['Refund due'])} ${sent ? 'has been sent.' : 'will be processed.'}` : '';
+  return `Hi ${r.Name}, ${what}${refund}\n\n${r.Event} (${r.Sale})\nReference: ${r.Reference}\nCheck status: ${link}\n\n- Hanul Services`;
+}
 function requestsTab() {
   const st = [['', 'All statuses'], ...['PAID_REVIEW', 'PENDING_PAYMENT', 'VERIFIED', 'SECURED', 'UNSUCCESSFUL', 'OVERFLOW', 'REJECTED', 'CANCELLED'].map(x => [x, x.replace(/_/g, ' ')])];
   const list = REQ.filter(r => !fStatus || r.Status === fStatus);
-  return `<section class="sec"><h2>Requests (${list.length})</h2>${select('fStatus', fStatus, st)}<p>${refresh}</p>${list.map(card).join('') || '<p class="pmsg">No requests.</p>'}</section>`;
+  return `<section class="sec"><h2>Requests (${list.length})</h2>${select('fStatus', fStatus, st)}<input type="search" id="q" value="${esc(qText)}" placeholder="Search name, email or reference" aria-label="Search requests"><p style="margin-top:10px">${refresh}</p>${list.map(card).join('') || '<p class="pmsg">No requests.</p>'}</section>`;
 }
 function countdown(at) { const ms = new Date(at.slice(0, 16) + ':00+08:00').getTime() - Date.now(); if (!(ms > 0)) return ms > -7200000 ? 'now: sale is open' : 'sale has passed'; const t = Math.floor(ms / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60); return (d ? d + 'd ' : '') + h + 'h ' + m + 'm ' + t % 60 + 's'; }
 setInterval(() => { const x = $('#saleCd'); if (x) x.textContent = countdown(x.dataset.at); }, 1000);
@@ -434,6 +471,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.copy) { const [ref, k] = b.dataset.copy.split('|'); navigator.clipboard?.writeText(logins[ref][k]).then(() => toast('Copied')); return; }
   if (b.dataset.login) { try { logins[b.dataset.login] = await api({action: 'adminLogin', token: TOKEN, reference: b.dataset.login}); render(); } catch (x) { toast(x.message); } return; }
   const r = REQ.find(x => x.Reference === b.dataset.ref), op = b.dataset.op;
+  if (op === 'copymsg') { const t = message(r); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Message copied. Paste it in Viber.'), () => prompt('Copy this message:', t)); return; }
   if (op === 'secured') return securedForm(b, r);
   if (op === 'reject') return rejectForm(b, r);
   if (op === 'queue') return act({op, reference: r.Reference, mark: b.dataset.mark});
@@ -446,8 +484,28 @@ document.addEventListener('change', e => {
   if (id === 'fSale') { fSale = e.target.value; render(); }
   if (id === 'fEv') { fSale = e.target.value ? 'ev:' + e.target.value : ''; render(); }
 });
+function shrink(file) {
+  return new Promise((res, rej) => {
+    if (!/^image\/(jpeg|png)$/.test(file.type)) return rej();
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const s = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res({type: 'image/jpeg', data: c.toDataURL('image/jpeg', .82).split(',')[1]}); };
+    im.onerror = rej; im.src = url;
+  });
+}
+document.addEventListener('change', async e => {
+  const path = e.target.dataset.up; if (!path || !e.target.files[0]) return;
+  if (!CFG.SUBMIT_URL) return toast('Photo upload needs your live script URL.');
+  toast('Uploading photo…');
+  try {
+    const r = await api({action: 'adminUpload', token: TOKEN, image: await shrink(e.target.files[0])});
+    const k = path.split('.'), last = k.pop(); k.reduce((o, x) => o[x], C)[last] = r.url; dirty = true; const y = scrollY; render(); scrollTo(0, y); toast('Photo added. Tap Save changes.');
+  } catch (x) { toast((x && x.message) || 'Please choose a JPG or PNG photo.'); }
+});
 document.addEventListener('change', e => { if (e.target.id === 'target') target = e.target.value; });
 document.addEventListener('input', e => {
+  if (e.target.id === 'q') { qText = e.target.value; applySearch(); return; }
   if (e.target.id === 'paste') { pasted = e.target.value; return; }
   const path = e.target.dataset?.path; if (!path) return;
   const k = path.split('.'), last = k.pop(), o = k.reduce((a, x) => a[x], C);
@@ -460,7 +518,8 @@ document.addEventListener('input', e => {
 document.addEventListener('toggle', e => { const mk = e.target.dataset?.more; if (mk) e.target.open ? moreOpen.add(mk) : moreOpen.delete(mk); if (e.target.classList?.contains('evd')) { const ev = C.events[+e.target.dataset.i]; if (ev) e.target.open ? open.add(ev.id) : open.delete(ev.id); } }, true);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i, j = +b.dataset.j, ev = C.events[i];
-  if (a === 'copyPrompt') { const t = aiPrompt(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Prompt copied'), () => { pasted = t; readMsg = 'Could not copy automatically. Select the text in the box, copy it, then clear the box.'; render(); }); return; }
+  if (a === 'signout') return signOut();
+  if (a === 'copyPrompt') { const t = aiPrompt(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Instructions copied. Paste them in ChatGPT.'), () => { pasted = t; readMsg = 'Could not copy automatically. Select the text in the box, copy it, then clear the box.'; render(); }); return; }
   if (a === 'fill') { readMsg = fillFrom(pasted); if (readMsg.startsWith('Filled')) pasted = ''; const y0 = scrollY; render(); scrollTo(0, y0); return; }
   if (a === 'addEvent') { const n = blankEvent(); C.events.unshift(n); open.add(n.id); }
   if (a === 'dup') { const n = JSON.parse(JSON.stringify(ev)); n.id = newId('ev'); n.name += ' (copy)'; n.state = 'closed'; delete n.open; n.sales.forEach(s => s.id = newId('s')); C.events.splice(i + 1, 0, n); open.add(n.id); }
@@ -493,7 +552,7 @@ $('#saveBtn').onclick = async () => {
 };
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 if (CFG.SUBMIT_URL) {
-  try { TOKEN = sessionStorage.getItem('hanul_admin') || ''; } catch (e) {}
+  try { TOKEN = localStorage.getItem('hanul_admin') || ''; } catch (e) {}
   login(); if (TOKEN) load().catch(() => {});
 } else load();
 </script>
