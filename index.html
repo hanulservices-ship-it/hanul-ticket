@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1b. Ticketing Assistance wizard. Pairs with TicketReceiver_V1b.gs and admin V1b. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1c. Ticketing Assistance wizard. Pairs with TicketReceiver_V1c.gs and admin V1c. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Event Ticketing Assistance | Hanul Services</title>
 <meta name="description" content="Request manual queuing assistance for Philippine concert and fanmeet ticket sales. See your total instantly and send your request to Hanul Services.">
 <link rel="canonical" href="https://ticketassist.hanulservices.com/">
 <meta property="og:type" content="website"><meta property="og:title" content="Event Ticketing Assistance | Hanul Services"><meta property="og:url" content="https://ticketassist.hanulservices.com/"><meta property="og:description" content="Manual queuing assistance for PH concerts and fanmeets.">
-<meta property="og:image" content="https://ticketassist.hanulservices.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -137,6 +136,8 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:70}
 .rs.r,.livetag{text-align:right}.tl li{text-align:left}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px;animation:beat 1.8s infinite}@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.livedot{animation:none}}
 .opt small{text-align:justify;text-justify:inter-word}details.ad>summary{padding:6px 0}.adrow{border-bottom:1px solid var(--line,#e5e7eb)}.adq{display:flex;align-items:center;gap:10px;margin:0 0 8px 30px}.adq label{font-size:12.5px;margin:0;flex:1}.adq input{width:84px}
+.pk input{cursor:pointer;text-overflow:ellipsis}.prow.on{background:var(--pale);font-weight:600}
+.sugs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sugs:empty{display:none}
 .note,.hint,.mini,.opt small,details .in,details .in *,.in.scroll,.in.scroll *,.next li{text-align:left}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--ok);color:#047857;border:1px solid var(--ok-b);white-space:nowrap}
 .pill.low{background:var(--warn);color:#92400e;border-color:var(--warn-b)}.pill.no{background:#fef2f2;color:#b91c1c;border-color:#fca5a5}
@@ -157,6 +158,7 @@ img.pic{display:block;max-width:100%;border-radius:12px;margin:10px auto 0;borde
 .addf{display:block;border:2px dashed #9ec9e6;border-radius:12px;padding:13px;text-align:center;color:var(--blue);cursor:pointer;font-size:14px;font-weight:500}.addf input{position:absolute;opacity:0;width:1px;height:1px}.addf:focus-within{border-color:var(--primary)}
 .track{list-style:none;margin:14px 0 0;padding:0}.track li{position:relative;padding:0 0 16px 30px;color:var(--muted);font-size:14px}.track li::before{content:"";position:absolute;left:0;top:2px;width:16px;height:16px;border-radius:50%;background:var(--pale);border:2px solid var(--line)}
 .track li:not(:last-child)::after{content:"";position:absolute;left:9px;top:22px;bottom:2px;width:2px;background:var(--line)}.track li.on{color:var(--text);font-weight:600}.track li.on::before{background:#10b981;border-color:#10b981}.track li.on:not(:last-child)::after{background:#10b981}
+.acts2{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
 .linkbtn{border:0;background:none;color:var(--blue);font:inherit;font-size:14px;font-weight:500;cursor:pointer;padding:0;text-decoration:underline}
 </style>
 </head>
@@ -178,7 +180,7 @@ img.pic{display:block;max-width:100%;border-radius:12px;margin:10px auto 0;borde
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="rvw"><div class="modal rv"><h3>Review your request</h3><div id="rvBody"></div><div class="rvbtns"><button type="button" class="btn o" id="rvBack">Go back</button><button type="button" class="btn p" id="rvOk">Confirm &amp; Submit ›</button></div></div></div>
 <div id="ovl"><div class="modal"><div class="prog"><div class="pt" id="pt">Submitting…</div><div class="bar"><i id="pbar"></i></div></div></div></div>
-<div id="rsm"><div class="modal"><h3>You have a request in progress</h3><p>Would you like to continue?<br>Hindi namin sine-save ang password at uploads, so you will add those again.</p><div class="rvbtns"><button type="button" class="btn o" id="rsmNew">Start again</button><button type="button" class="btn p" id="rsmGo">Continue</button></div></div></div>
+<div id="rsm"><div class="modal"><h3>You have a request in progress</h3><p>Would you like to continue?<br>We don't save your password or uploads, so you will need to add those again.</p><div class="rvbtns"><button type="button" class="btn o" id="rsmNew">Start again</button><button type="button" class="btn p" id="rsmGo">Continue</button></div></div></div>
 <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><input type="text" id="hp" tabindex="-1" autocomplete="off"></div>
 <script>
 /* =====================  CONFIG – EDIT THIS ONE LINE  ===================== */
@@ -200,8 +202,30 @@ const DEF_SETTINGS = {feeRate: .15, refundShare: .8, contactUrl: 'https://www.ha
 const sampleEvent = () => ({id: 'sample-fanmeet', name: 'SAMPLE: Artist Fanmeeting in Manila', venue: 'SM Mall of Asia Arena', showAt: day(75) + 'T18:00', website: 'smtickets.com', open: true, slots: 2, maxQty: 4, cutoffHours: 2, poster: '', seatPlan: '', note: '',
   sales: [{id: 's1', label: 'Membership Presale', at: day(20) + 'T10:00', requirement: 'Official fan club membership'}, {id: 's2', label: 'General Sale', at: day(21) + 'T12:00', requirement: ''}],
   tiers: [{id: 't1', name: 'VIP', price: 12500}, {id: 't2', name: 'Patron', price: 9500}, {id: 't3', name: 'Lower Box', price: 7500}, {id: 't4', name: 'Upper Box', price: 4500}]});
-const TERMS = "<h4>1. Privacy &amp; Account Security<\/h4><ul><li><strong>Data Collection:<\/strong> Hanul Services collects personal information (Name, Email, Mobile Number), payment and refund details, and Ticketing Website credentials solely to access your account for purchase assistance.<\/li><li><strong>Security Recommendation:<\/strong> For your safety, clients are highly advised to change their website credentials immediately upon completion of the request.<\/li><\/ul><h4>2. Payment &amp; Settlement<\/h4><ul><li><strong>Payment Timeline:<\/strong> Full payment (ticket price plus the {FEE} assistance fee) must be settled no later than {CUT} before the ticket sale begins. Paying at least one (1) day ahead is recommended. A request holds a slot only once payment proof is uploaded.<\/li><li><strong>Full Payment Rule:<\/strong> Incomplete payments will not be entertained; the request will be cancelled immediately, and any partial amount will be refunded.<\/li><li><strong>No Cancellations:<\/strong> Once a transaction is confirmed or the ticketing window has opened, no cancellation or change requests will be allowed or entertained. All payments made up to this point become non-refundable if the ticket is successfully secured.<\/li><\/ul><h4>3. Service Execution<\/h4><ul><li><strong>Seat Selection:<\/strong> We strive to secure your primary desired seat. If unavailable, we will attempt to secure your listed alternatives or any remaining seats only with your prior permission.<\/li><li><strong>Service Duration:<\/strong> Our assistance is limited to a maximum of two (2) hours per request, regardless of whether the event is marked as \"sold out\" earlier.<\/li><li><strong>Manual Assistance:<\/strong> Hanul Services does not use automated bots; all ticketing assistance is performed manually to remain compliant with ticketing platforms.<\/li><li><strong>Execution Channels (Online vs. Offline):<\/strong> Hanul Services operates primarily via official digital ticketing portals, as modern platform transitions (such as SM Ticketmaster PH, Ticketnet Online, and events by major organizers like Live Nation PH and PULP) preferentially prioritize web-based queues. However, in cases where a promoter explicitly confirms simultaneous physical/offline outlet sales (e.g., at SM Malls), Hanul Services reserves the right to deploy physical queuing execution at its sole discretion, based on venue viability and operational capacity. If physical deployment is utilized, the standard {FEE} assistance fee rules still apply.<\/li><li><strong>Crucial Window:<\/strong> The first 30 minutes of a sale are critical. Please expect a delay in communication as our team focuses entirely on the queue.<\/li><\/ul><h4>4. Refunds &amp; Failures<\/h4><ul><li><strong>Unsuccessful Purchase:<\/strong> If Hanul Services fails to secure your ticket, a refund consisting of 100% of the base ticket price and {REFUND} of our Assistance Fee will be issued. The remaining {KEEP} of the assistance fee is strictly retained as a non-refundable \"Service &amp; Time Fee\" to cover operational queuing labor, platform deployment, and processing costs.<\/li><li><strong>Refund Processing:<\/strong> All eligible refunds are processed via <strong>InstaPay or Wise (for overseas clients)<\/strong> within 24 hours after the ticket sale window officially ends. Hanul Services is not liable for any minor external bank transfer or processing fees incurred during the refund transaction.<\/li><\/ul><h4>5. Ticket Claiming<\/h4><ul><li><strong>Client Responsibility:<\/strong> The ticket/voucher remains strictly under the client's name. Hanul Services will not provide authorization letters or IDs for claiming.<\/li><li><strong>Redemption:<\/strong> Clients are entirely responsible for redeeming their own physical tickets using the vouchers secured during the assistance.<\/li><\/ul><h4>6. Data Retention<\/h4><ul><li>Ticketing website login details are erased from our records a few days after the sale date. Please change your password before and after the sale.<\/li><\/ul>";
-const SAVE_KEY = 'hanul_ticket_v1';
+
+/* dropdown picker (same look as the other Hanul forms): wraps every <select> and keeps it as the value holder */
+function dressSelect(sel) {
+  if (sel.dataset.cb) return; sel.dataset.cb = '1'; sel.style.display = 'none';
+  const w = document.createElement('div'); w.className = 'cb pk'; if (sel.style.marginBottom) w.style.marginBottom = sel.style.marginBottom;
+  w.innerHTML = '<input type="text" readonly inputmode="none" autocomplete="off"><button type="button" class="cbb" tabindex="-1" aria-label="Show options"></button><div class="plist" role="listbox" hidden></div>';
+  const inp = w.querySelector('input'), pl = w.querySelector('.plist');
+  inp.setAttribute('aria-label', sel.getAttribute('aria-label') || sel.previousElementSibling?.textContent || 'Choose an option');
+  const show = () => inp.value = sel.options[sel.selectedIndex]?.text || '';
+  const close = () => pl.hidden = true;
+  const openList = () => { pl.innerHTML = [...sel.options].map((o, i) => `<button type="button" class="prow${i === sel.selectedIndex ? ' on' : ''}" role="option" data-i="${i}">${esc(o.text)}</button>`).join(''); $$('.cb .plist').forEach(p => p.hidden = true); pl.hidden = false; };
+  w.addEventListener('click', e => {
+    const row = e.target.closest('.prow');
+    if (row) { e.stopPropagation(); sel.selectedIndex = +row.dataset.i; show(); close(); sel.dispatchEvent(new Event('input', {bubbles: true})); sel.dispatchEvent(new Event('change', {bubbles: true})); return; }
+    pl.hidden ? openList() : close();
+  });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); openList(); pl.querySelector('.prow')?.focus(); } if (e.key === 'Escape') close(); });
+  sel.addEventListener('change', show); show(); sel.after(w);
+}
+const dressAll = () => $$('select').forEach(dressSelect);
+new MutationObserver(dressAll).observe(document.documentElement, {childList: true, subtree: true});
+document.addEventListener('click', e => { if (!e.target.closest('.cb')) $$('.cb .plist').forEach(p => p.hidden = true); });
+const TERMS = "<h4>1. Privacy &amp; Account Security<\/h4><ul><li><strong>Data Collection:<\/strong> Hanul Services collects personal information (Name, Email, Mobile Number), payment and refund details, and Ticketing Website credentials solely to access your account for purchase assistance.<\/li><li><strong>Security Recommendation:<\/strong> For your safety, clients are highly advised to change their website credentials immediately upon completion of the request.<\/li><\/ul><h4>2. Payment &amp; Settlement<\/h4><ul><li><strong>Payment Timeline:<\/strong> Full payment (ticket price plus the {FEE} assistance fee) must be settled no later than {CUT} before the ticket sale begins. Paying at least one (1) day ahead is recommended. A request holds a slot only once payment proof is uploaded.<\/li><li><strong>Full Payment Rule:<\/strong> Incomplete payments will not be entertained; the request will be cancelled immediately, and any partial amount will be refunded.<\/li><li><strong>No Cancellations:<\/strong> Once a transaction is confirmed or the ticketing window has opened, no cancellation or change requests will be allowed or entertained. All payments made up to this point become non-refundable if the ticket is successfully secured.<\/li><\/ul><h4>3. Service Execution<\/h4><ul><li><strong>Seat Selection:<\/strong> We strive to secure your primary desired seat. If unavailable, we will attempt to secure your listed alternatives or any remaining seats only with your prior permission.<\/li><li><strong>Service Duration:<\/strong> Our assistance is limited to a maximum of two (2) hours per request, regardless of whether the event is marked as \"sold out\" earlier.<\/li><li><strong>Manual Assistance:<\/strong> Hanul Services does not use automated bots; all ticketing assistance is performed manually to remain compliant with ticketing platforms.<\/li><li><strong>Execution Channels (Online vs. Offline):<\/strong> Hanul Services operates primarily via official digital ticketing portals, as modern platform transitions (such as SM Ticketmaster PH, Ticketnet Online, and events by major organizers like Live Nation PH and PULP) preferentially prioritize web-based queues. However, in cases where a promoter explicitly confirms simultaneous physical/offline outlet sales (e.g., at SM Malls), Hanul Services reserves the right to deploy physical queuing execution at its sole discretion, based on venue viability and operational capacity. If physical deployment is utilized, the standard {FEE} assistance fee rules still apply.<\/li><li><strong>Crucial Window:<\/strong> The first 30 minutes of a sale are critical. Please expect a delay in communication as our team focuses entirely on the queue.<\/li><\/ul><h4>4. Refunds &amp; Failures<\/h4><ul><li><strong>Unsuccessful Purchase:<\/strong> If Hanul Services fails to secure your ticket, a refund consisting of 100% of the base ticket price and {REFUND} of our Assistance Fee will be issued. The remaining {KEEP} of the assistance fee is strictly retained as a non-refundable \"Service &amp; Time Fee\" to cover operational queuing labor, platform deployment, and processing costs.<\/li><li><strong>Refund Processing:<\/strong> All eligible refunds are processed via <strong>InstaPay or Wise (for overseas clients)<\/strong> within 24 hours after the ticket sale window officially ends. Hanul Services is not liable for any minor external bank transfer or processing fees incurred during the refund transaction.<\/li><\/ul><h4>5. Ticket Claiming<\/h4><ul><li><strong>Client Responsibility:<\/strong> The ticket/voucher remains strictly under the client's name. Hanul Services will not provide authorization letters or IDs for claiming.<\/li><li><strong>Redemption:<\/strong> Clients are entirely responsible for redeeming their own physical tickets using the vouchers secured during the assistance.<\/li><\/ul><h4>6. Data Retention<\/h4><ul><li>Ticketing website login details are erased from our records a few days after the sale date. Please change your password before and after the sale.<\/li><li>Uploaded payment screenshots and refund QR images are deleted about 60 days after the sale date, once nothing is left to refund.<\/li><\/ul>";
+const SAVE_KEY = 'hanul_ticket_v1', LAST_KEY = 'hanul_ticket_last';
 let SET = DEF_SETTINGS, EVENTS = [], step = 1, busy = false, sent = false, mode = 'new', pend = null, clockSkew = 0;
 const T0 = Date.now();
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
@@ -261,22 +285,26 @@ const slotPill = (e, s) => { const n = left(e, s); return e.state === 'soon' ? '
 /* ---------- steps ---------- */
 const STEPS = ['Event', 'Tickets', 'Your details', 'Terms', 'Payment'];
 function s1() {
-  if (!EVENTS.length) return sec(1, 'Choose your event', `<div class="note warn">Wala pang open na ticketing event. <a href="${esc(SET.contactUrl)}" target="_blank" rel="noopener">Message us</a> to ask about the next one.</div>`) + payLink();
+  if (!EVENTS.length) return sec(1, 'Choose your event', `<div class="note warn">There is no open ticketing event right now. <a href="${esc(SET.contactUrl)}" target="_blank" rel="noopener">Message us</a> to ask about the next one.</div>`) + payLink();
   const e = ev();
   let h = EVENTS.length > 1 ? field('eventId', '', `<div class="opts" role="radiogroup">${EVENTS.map(x => opt('event', x.id, x.id === D.eventId, esc(x.name), esc(x.venue), x.state === 'soon' ? '<span class="pill low">Opens soon</span>' : '')).join('')}</div>`) : '';
   if (e) {
     h += safeUrl(e.poster) ? `<a href="${esc(e.poster)}" target="_blank" rel="noopener"><img class="banner" src="${esc(e.poster)}" alt="${esc(e.name)} poster"></a>` : `<div class="hero">${esc(e.name)}</div>`;
     h += `<div class="note ev" style="margin-top:0"><b>${esc(e.name)}</b><span>Show: ${when(toMs(e.showAt))}</span><span>Venue: ${esc(e.venue)}</span><span>Ticketing site: ${esc(e.website)}</span></div>`;
     h += `<p style="margin:10px 0 0"><button type="button" class="btn o sm" data-act="share">Share this event</button></p>`;
-    if (e.state === 'soon') h += `<div class="note warn"><b>Opens soon!</b> Hindi pa open ang requests for this event. Balik ka soon.</div>`;
+    if (e.state === 'soon') h += `<div class="note warn"><b>Opens soon!</b> Requests are not open for this event yet. Please check back soon.</div>`;
     if (e.note) h += `<div class="note warn pre">${esc(e.note)}</div>`;
     if (safeUrl(e.seatPlan)) h += det('seat', 'Seat plan and prices', `<img class="pic" loading="lazy" src="${esc(e.seatPlan)}" alt="Seat plan">`);
-    if (e.state !== 'soon') h += `<div class="note"><b>Before you start, check mo muna:</b><ul style="margin:6px 0 0;padding-left:18px"><li>Verified na ang ${esc(e.website)} account mo</li><li>Ready kang magpalit ng temporary password</li><li>Kaya mong magbayad before the deadline</li><li>May Viber or Messenger ka para sa OTP on sale day</li><li>A ticket is <b>not guaranteed</b></li></ul></div>`;
+    if (e.state !== 'soon') h += `<div class="note"><b>Before you start, please check:</b><ul style="margin:6px 0 0;padding-left:18px"><li>Your ${esc(e.website)} account is verified</li><li>You can change to a temporary password</li><li>You can pay before the deadline</li><li>You have Viber or Messenger for the OTP on sale day</li><li>A ticket is <b>not guaranteed</b></li></ul></div>`;
     h += field('saleId', '', `<span class="lbl2" style="margin-top:14px">Which ticketing date should we queue for?</span><div class="opts" role="radiogroup">${e.sales.map(s => opt('sale', s.id, s.id === D.saleId, esc(s.label), when(toMs(s.at)) + (e.state === 'soon' ? '' : '<br>Pay by ' + when(deadline(e, s))), slotPill(e, s), !openSale(e, s))).join('')}</div>`);
     const s = sale(); if (s && s.requirement) h += chk('member', `My ticketing account already has: <b>${esc(s.requirement)}</b>`);
   }
-  return sec(1, 'Choose your event', h) + payLink();
+  return sec(1, 'Choose your event', h) + lastLink() + payLink();
 }
+function lastLink() { let r = ''; try { r = localStorage.getItem(LAST_KEY) || ''; } catch (e) {} return /^HST[\w-]+$/.test(r) ? `<p style="text-align:center;margin:14px 0 0"><button type="button" class="linkbtn" data-act="last" data-v="${r}">Your last request: ${r}</button></p>` : ''; }
+const statusLink = ref => location.origin + location.pathname + '?ref=' + encodeURIComponent(ref);
+function calLink(ref, due) { const f = ms => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, ''); return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Pay ticketing assistance ' + ref) + '&dates=' + f(due - 3600000) + '/' + f(due) + '&details=' + encodeURIComponent('Pay before this time: ' + statusLink(ref)); }
+const extras = (ref, due) => `<div class="acts2"><button type="button" class="btn o sm" data-act="copy" data-v="${esc(statusLink(ref))}">Copy status link</button>${due ? `<a class="btn o sm" style="text-decoration:none" href="${esc(calLink(ref, due))}" target="_blank" rel="noopener">Add deadline to calendar</a>` : ''}</div>`;
 const payLink = () => `<p style="text-align:center;margin:14px 0 0"><button type="button" class="linkbtn" data-act="paymode">Already sent a request? Check status or pay</button></p>`;
 function s2() {
   const e = ev(), ranks = ['1st choice', '2nd choice', '3rd choice'], qtys = Array.from({length: e.maxQty}, (_, i) => i + 1);
@@ -285,25 +313,25 @@ function s2() {
     ? `<div class="row"><select data-p="${i}" data-f="tier" aria-label="Ticket tier"><option value="">Select tier…</option>${e.tiers.map(t => `<option value="${esc(t.id)}"${t.id === p.tier ? ' selected' : ''}>${esc(t.name)} · ${money(t.price)}</option>`).join('')}</select>${qsel(p, i)}</div>`
     : `<div class="row m"><input data-p="${i}" data-f="name" value="${esc(p.name)}" placeholder="Tier name" maxlength="60" aria-label="Tier name"><input data-p="${i}" data-f="price" value="${esc(p.price)}" inputmode="decimal" placeholder="Price each" aria-label="Price per ticket">${qsel(p, i)}</div>`}</div>`).join('');
   if (D.prefs.length < 3) h += `<button type="button" class="btn o sm" data-act="add">+ Add a backup choice</button>`;
-  h = field('prefs', '', h) + `<p class="mini">Babayaran mo ang most expensive choice mo. Any excess is refunded.</p>`;
+  h = field('prefs', '', h) + `<p class="mini">You pay for your most expensive choice. Any excess is refunded.</p>`;
   h += field('fallback', '', `<span class="lbl2" style="margin-top:14px">If none of your choices are available</span><div class="opts two" role="radiogroup">${opt('fallback', 'yes', D.fallback === 'yes', 'Buy another tier', 'Within the amount you paid')}${opt('fallback', 'no', D.fallback === 'no', 'Do not buy', 'Refund me')}</div>`);
   return sec(2, 'Your tickets', h);
 }
 function s3() {
   let h = field('name', 'Full name', inp('name', D.name, 'type="text" autocomplete="name" maxlength="80"'));
-  h += field('email', 'Email <small>(all updates are sent here)</small>', inp('email', D.email, 'type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120"'));
+  h += field('email', 'Email <small>(all updates are sent here)</small>', inp('email', D.email, 'type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120"') + '<div class="sugs" id="emailSug"></div>');
   h += field('mobile', 'Mobile number', inp('mobile', D.mobile, 'type="tel" autocomplete="tel" placeholder="09171234567" maxlength="25"'));
   h += `<div class="note warn" style="margin:0 0 14px"><b>Ticketing website login.</b> Change to a temporary password first, then change it back after the sale. Never reuse your email or bank password.</div>`;
   h += field('login', `Login email or username for ${esc(ev().website)}`, inp('login', D.login, 'type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="150"'));
   h += field('password', 'Temporary password', `<div class="pw">${inp('password', D.password, 'type="password" autocomplete="new-password" maxlength="150"')}<button type="button" class="btn o sm" data-act="show">Show</button></div>`);
   h += field('otpApp', '', `<span class="lbl2">Where can we ask for your OTP on sale day?</span><div class="opts two" role="radiogroup">${opt('otpapp', 'Viber', D.otpApp === 'Viber', 'Viber')}${opt('otpapp', 'Messenger', D.otpApp === 'Messenger', 'Messenger')}</div>`);
   if (D.otpApp) h += field('otpId', D.otpApp === 'Viber' ? 'Viber number' : 'Facebook name or profile link', inp('otpId', D.otpId, 'type="text" maxlength="100"'));
-  h += chk('otp', 'Verified ang account ko, and I will stay reachable during the sale for the OTP.');
+  h += chk('otp', 'My account is verified, and I will stay reachable during the sale for the OTP.');
   return sec(3, 'Your details', h);
 }
 function payBlock(amount, obj) {
   const ms = SET.methods.filter(m => m.on), m = ms.find(x => x.id === obj.method);
-  if (!holding()) return field('hold', '', `<button type="button" class="btn p full" data-act="hold">Hold my slot for 15 minutes</button><div class="mini">Hold first, then we show the payment details. Huwag muna magbayad hangga't walang hold.</div>`);
+  if (!holding()) return field('hold', '', `<button type="button" class="btn p full" data-act="hold">Hold my slot for 15 minutes</button><div class="mini">Hold first, then we show the payment details. Please do not pay until your slot is held.</div>`);
   let h = `<div class="note ok">Slot held for <b id="ht">${mmss(HOLD.until - now())}</b>. Pay and upload your proof before it runs out.</div>`;
   h += field('method', '', `<span class="lbl2" style="margin-top:14px">Payment method</span><div class="opts" role="radiogroup">${ms.map(x => opt('method', x.id, x.id === obj.method, esc(x.label))).join('')}</div>`);
   if (m) h += `<div class="note" style="margin:0 0 14px"><b>Pay exactly ${money(amount)}</b> <button type="button" class="btn o sm" data-act="copy" data-v="${amount.toFixed(2)}">Copy amount</button><div class="pre" style="margin-top:8px">${esc(m.info)}</div>${safeUrl(m.qr) ? `<img class="pic" style="max-height:340px" src="${esc(m.qr)}" alt="Payment QR code">` : ''}${/^https:\/\//.test(m.link) ? `<p style="margin-top:10px"><a class="btn p" style="display:inline-block;text-decoration:none;color:#fff" href="${esc(m.link)}" target="_blank" rel="noopener">Open payment page ›</a></p>` : ''}</div>`;
@@ -315,7 +343,7 @@ function s4() {
   const e = ev(), q = quote();
   const extra = `<h4>7. Partial Results, Full Slots and OTP</h4>${RULES()}<ul><li>One-time passwords (OTP) are requested only through the Viber or Messenger contact you give, during the sale. All other updates are by email.</li></ul>`;
   const terms = (TERMS + extra).replaceAll('{FEE}', pct(SET.feeRate)).replaceAll('{REFUND}', pct(SET.refundShare)).replaceAll('{KEEP}', pct(1 - SET.refundShare)).replaceAll('{CUT}', hrs(e.cutoffHours));
-  let h = `<div class="note warn" style="margin-top:0"><b>A ticket is not guaranteed.</b> Kapag walang nakuha, you get back ${money(q.refund)}, less any bank transfer fees.</div>`;
+  let h = `<div class="note warn" style="margin-top:0"><b>A ticket is not guaranteed.</b> If we get no ticket, you get back ${money(q.refund)}, less any bank transfer fees.</div>`;
   h += `<div class="note"><b>Refunds in short</b>${RULES()}</div>`;
   h += det('tc', 'Read the Terms &amp; Conditions', terms, true) + '<div style="margin-top:14px">';
   h += chk('agree', 'I have read, understood and accepted the Terms &amp; Conditions, and I consent to Hanul Services using my details and login only for this request.');
@@ -324,9 +352,9 @@ function s4() {
 }
 function s5() {
   const e = ev(), s = sale(), q = quote(), full = left(e, s) === 0;
-  let h = field('payNow', '', `<span class="lbl2">When will you pay?</span><div class="opts" role="radiogroup">${opt('paynow', 'now', D.payNow === 'now', 'Pay now', 'Hold your slot, pay, upload proof', '', full)}${opt('paynow', 'later', D.payNow === 'later', 'Pay later', 'Walang slot hangga\'t hindi bayad. Deadline: ' + when(deadline(e, s)), '', full)}</div>`);
+  let h = field('payNow', '', `<span class="lbl2">When will you pay?</span><div class="opts" role="radiogroup">${opt('paynow', 'now', D.payNow === 'now', 'Pay now', 'Hold your slot, pay, upload proof', '', full)}${opt('paynow', 'later', D.payNow === 'later', 'Pay later', 'No slot is held until you pay. Deadline: ' + when(deadline(e, s)), '', full)}</div>`);
   if (D.payNow === 'now') h += payBlock(q.total, D);
-  h += field('refundMethod', '', `<span class="lbl2" style="margin-top:14px">Saan ipapadala ang refund, if any?</span><div class="opts two" role="radiogroup">${opt('rm2', 'InstaPay', D.refundMethod === 'InstaPay', 'Bank / E-wallet', 'InstaPay')}${opt('rm2', 'Wise', D.refundMethod === 'Wise', 'Wise', 'For overseas clients')}</div>`);
+  h += field('refundMethod', '', `<span class="lbl2" style="margin-top:14px">Where should we send a refund, if any?</span><div class="opts two" role="radiogroup">${opt('rm2', 'InstaPay', D.refundMethod === 'InstaPay', 'Bank / E-wallet', 'InstaPay')}${opt('rm2', 'Wise', D.refundMethod === 'Wise', 'Wise', 'For overseas clients')}</div>`);
   if (D.refundMethod) h += field('refundText', D.refundMethod === 'Wise' ? 'Wise email' : 'Bank or e-wallet, account name and number', inp('refundText', D.refundText, 'type="text" maxlength="200"'))
     + (D.refundMethod === 'InstaPay' ? field('refundFiles', '', `<span class="lbl2">Or upload your InstaPay QR</span>` + uploader('refundFiles', D, 1, 'Add QR image')) : '');
   h += field('notes', 'Notes <small>(optional)</small>', `<textarea id="notes" data-k="notes" maxlength="500" placeholder="Seat section preference, seats together, etc.">${esc(D.notes)}</textarea>`);
@@ -337,11 +365,11 @@ function progress() {
   const L = (on, t) => `<li class="${on ? 'on' : ''}">${t}</li>`;
   let h = '<ul class="track">' + L(true, 'Request received');
   if (st === 'CANCELLED') h += L(true, 'Cancelled');
-  else if (st === 'REJECTED') h += L(true, 'Payment not accepted. Please contact us.');
+  else if (st === 'REJECTED') h += L(true, 'Payment not accepted' + (pend.rejectReason ? ': ' + esc(pend.rejectReason) : ''));
   else if (st === 'OVERFLOW') h += L(true, 'Slots were full when you paid') + L(!!pend.refunded, `Refund of ${money(pend.refundDue)} ${pend.refunded ? 'sent' : 'being processed'}`);
   else {
     h += L(paid, st === 'PENDING_PAYMENT' ? 'Waiting for your payment' : 'Payment uploaded') + L(['VERIFIED', ...(done ? [st] : [])].includes(st), 'Payment verified, ready for the queue');
-    h += L(done, st === 'SECURED' ? 'Ticket secured: ' + esc(pend.secured.replace(/ @.*/, '')) : st === 'UNSUCCESSFUL' ? 'Hindi nakakuha this time' : 'Sale day result');
+    h += L(done, st === 'SECURED' ? 'Ticket secured: ' + esc(pend.secured.replace(/ @.*/, '')) : st === 'UNSUCCESSFUL' ? 'No ticket secured this time' : 'Sale day result');
     if (done && pend.refundDue > 0) h += L(!!pend.refunded, `Refund of ${money(pend.refundDue)} ${pend.refunded ? 'sent' : 'being processed'}`);
   }
   return h + '</ul>';
@@ -351,10 +379,14 @@ function payScreen() {
     + field('pemail', 'Email used in your request', `<input id="pemail" data-pk="email" value="${esc(P.email)}" type="email">`);
   if (pend) {
     h += `<div class="note ok"><b>${esc(pend.event)}</b><br>${esc(pend.sale)} · ${when(toMs(pend.saleAt))}<br>Total ${money(pend.total)}</div>${progress()}`;
-    if (pend.status === 'PENDING_PAYMENT') {
+    const open_ = pend.status === 'PENDING_PAYMENT' || pend.status === 'REJECTED';
+    h += extras(pend.reference, pend.status === 'PENDING_PAYMENT' && toMs(pend.saleAt) - pend.cutoffHours * 3600000 > now() ? toMs(pend.saleAt) - pend.cutoffHours * 3600000 : 0);
+    if (open_) {
       const due = toMs(pend.saleAt) - pend.cutoffHours * 3600000;
-      h += now() < due ? `<div class="cd">⏳ Pay within <b data-due="${due}">${span(due - now())}</b> (by ${when(due)})</div><div style="margin-top:14px">${payBlock(Number(pend.total), P)}</div>` : '<div class="note warn">The payment deadline has passed.</div>';
+      h += now() < due ? `${pend.status === 'REJECTED' ? '<p class="mini">You can upload a new proof below, while a slot is available.</p>' : ''}<div class="cd">⏳ Pay within <b data-due="${due}">${span(due - now())}</b> (by ${when(due)})</div><div style="margin-top:14px">${payBlock(Number(pend.total), P)}</div>` : '<div class="note warn">The payment deadline has passed.</div>';
     }
+    if (pend.canEditLogin) h += `<div style="margin-top:14px">` + det('login', 'Wrong or changed ticketing password? Update it', field('newLogin', 'Login email or username', `<input id="newLogin" data-pk="login" value="${esc(P.login || '')}" type="text" autocomplete="off" autocapitalize="off" maxlength="150">`) + field('newPass', 'Temporary password', `<input id="newPass" data-pk="password" value="${esc(P.password || '')}" type="password" autocomplete="new-password" maxlength="150">`) + '<button type="button" class="btn p sm" data-act="savelogin">Save new login</button>') + '</div>';
+    if (pend.status === 'PENDING_PAYMENT') h += `<p style="text-align:center;margin-top:14px"><button type="button" class="linkbtn" data-act="cancelreq">Cancel this unpaid request</button></p>`;
   }
   return sec('₱', 'Your request', h) + `<p style="text-align:center"><button type="button" class="linkbtn" data-act="newmode">‹ Back to a new request</button></p>`;
 }
@@ -369,7 +401,7 @@ function render() {
   $('#back').style.visibility = step > 1 && !pay ? 'visible' : 'hidden'; $('#dockBack').style.display = step > 1 ? '' : 'none';
   const lab = pay ? (!pend ? 'Find my request ›' : 'Submit payment ›') : step === 5 ? 'Review ›' : 'Next ›';
   $('#next').textContent = lab; $('#dockBtn').textContent = lab; $('#next').classList.toggle('desk', !pay);
-  $('#next').hidden = !!(pay && pend && (pend.status !== 'PENDING_PAYMENT' || !holding()));
+  $('#next').hidden = !!(pay && pend && (!['PENDING_PAYMENT', 'REJECTED'].includes(pend.status) || !holding()));
   $('#dockBtn').hidden = !pay && !!ev() && ev().state === 'soon'; if (!pay && ev() && ev().state === 'soon') $('#next').hidden = true;
   $('#formErr').textContent = ''; renderQuote(); save();
 }
@@ -396,6 +428,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || busy) return; const a = b.dataset.act, v = b.dataset.v;
   if (a === 'share') { const u = location.origin + location.pathname + '?event=' + encodeURIComponent(D.eventId); if (navigator.share) navigator.share({title: ev().name, url: u}).catch(() => {}); else navigator.clipboard?.writeText(u).then(() => toast('Link copied'), () => toast(u)); return; }
   if (a === 'hold') return takeHold();
+  if (a === 'last') { mode = 'pay'; pend = null; P.reference = v; return render(); }
+  if (a === 'sug') { D.email = v; const i = $('#email'); if (i) i.value = v; $('#emailSug').innerHTML = ''; clearErr('email'); return save(); }
+  if (a === 'savelogin') return saveLogin();
+  if (a === 'cancelreq') return cancelReq();
   if (a === 'unfile') { const [k, i] = v.split('|'); (mode === 'pay' ? P : D)[k].splice(+i, 1); }
   if (a === 'otpapp') { D.otpApp = v; }
   if (a === 'show') { const p = $('#password'), s = p.type === 'password'; p.type = s ? 'text' : 'password'; b.textContent = s ? 'Hide' : 'Show'; return; }
@@ -414,8 +450,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.k) { D[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; clearErr(t.dataset.k); save(); }
-  if (t.dataset.pk) { P[t.dataset.pk] = t.value; if (pend) { pend = null; const y = window.scrollY, id = t.id; render(); window.scrollTo({top: y, behavior: 'instant'}); $('#' + id).focus(); } }
+  if (t.dataset.k) { D[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; clearErr(t.dataset.k); save(); if (t.id === 'email') suggest(t.value.trim()); }
+  if (t.dataset.pk) { P[t.dataset.pk] = t.value; if (pend && (t.dataset.pk === 'reference' || t.dataset.pk === 'email')) { P.login = P.password = ''; pend = null; const y = window.scrollY, id = t.id; render(); window.scrollTo({top: y, behavior: 'instant'}); $('#' + id).focus(); } }
   if (t.dataset.p !== undefined) { D.prefs[+t.dataset.p][t.dataset.f] = t.value; clearErr('prefs'); renderQuote(); save(); }
 });
 document.addEventListener('change', async e => {
@@ -448,6 +484,10 @@ async function takeHold() {
 
 /* ---------- validation & navigation ---------- */
 const emailOK = v => /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(v.trim());
+function suggest(v) {
+  const box = $('#emailSug'); if (!box) return; const at = v.indexOf('@'), local = v.slice(0, at), dom = v.slice(at + 1).toLowerCase(), all = ['gmail.com', 'yahoo.com', 'outlook.com', 'icloud.com', 'hotmail.com'];
+  box.innerHTML = at < 1 || all.includes(dom) ? '' : (TYPO[dom] ? [TYPO[dom]] : all.filter(d => d.startsWith(dom))).map(d => `<button type="button" class="chip" data-act="sug" data-v="${esc(local + '@' + d)}">${esc(d)}</button>`).join('');
+}
 const TYPO = {'gmial.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'hotmail.con': 'hotmail.com'};
 function errorsFor(n) {
   const E = [], need = (ok, id, m) => { if (!ok) E.push([id, m]); };
@@ -524,10 +564,23 @@ $('#rvOk').onclick = () => { $('#rvw').style.display = 'none'; send(); };
 async function send() {
   if (busy) return;
   const e = ev(), s = sale(), payNow = D.payNow === 'now';
-  const body = {action: 'submit', v: 'V1b', otp: D.otpApp + ': ' + D.otpId.trim(), requestId: D.rid, eventId: e.id, saleId: s.id, prefs: prefList(), fallback: D.fallback === 'yes', name: D.name.trim(), email: D.email.trim(), mobile: D.mobile.trim(), login: D.login.trim(), password: D.password,
+  const body = {action: 'submit', v: 'V1c', otp: D.otpApp + ': ' + D.otpId.trim(), requestId: D.rid, eventId: e.id, saleId: s.id, prefs: prefList(), fallback: D.fallback === 'yes', name: D.name.trim(), email: D.email.trim(), mobile: D.mobile.trim(), login: D.login.trim(), password: D.password,
     agreed: true, payNow, method: D.method, proof: payNow ? D.proof : [], refundMethod: D.refundMethod, refundText: D.refundText.trim(), refundFiles: D.refundFiles, notes: D.notes.trim(), hp: $('#hp').value, openMs: Date.now() - T0};
   try { const r = await withOverlay('Sending to the Hanul team…', () => api(body)); done(r, deadline(e, s)); }
   catch (x) { if (x.code === 'full' || x.code === 'closed') { HOLD = null; await load(); go(1); } $('#formErr').textContent = x.message; }
+}
+async function saveLogin() {
+  $('#formErr').textContent = '';
+  try {
+    if (!(P.login || '').trim() || !P.password) throw new Error('Enter both the login and the password.');
+    await withOverlay('Saving your new login…', () => api({action: 'updateLogin', reference: pend.reference, email: P.email.trim(), login: P.login.trim(), password: P.password}));
+    P.login = P.password = ''; opened.delete('login'); render(); toast('Login updated');
+  } catch (x) { $('#formErr').textContent = x.message; }
+}
+async function cancelReq() {
+  if (!confirm('Cancel this request? This cannot be undone.')) return;
+  try { await withOverlay('Cancelling…', () => api({action: 'cancel', reference: pend.reference, email: P.email.trim()})); pend.status = 'CANCELLED'; pend.canEditLogin = false; render(); }
+  catch (x) { $('#formErr').textContent = x.message; }
 }
 async function payNext() {
   $('#formErr').textContent = '';
@@ -545,12 +598,12 @@ async function payNext() {
 }
 function done(r, due) {
   sent = true; const myEmail = (mode === 'pay' ? P.email : D.email).trim(); HOLD = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  D.password = ''; D.login = '';
+  D.password = ''; D.login = ''; try { localStorage.setItem(LAST_KEY, r.reference); } catch (e) {}
   const msg = {PAID_REVIEW: ['Request received!', 'We will check your payment and confirm by email.'],
     PENDING_PAYMENT: ['Request saved, payment needed', 'No slot is held yet. Pay before ' + (due ? when(due) : 'the deadline') + '.'],
     OVERFLOW: ['Slots just filled up', 'Your payment arrived after the last slot was taken. You will get a 100% refund.']}[r.status] || ['Request received!', ''];
   $('#page').innerHTML = `<section class="sec done"><h2>${msg[0]}</h2><p>${msg[1]}</p><div class="ref">Reference: ${esc(r.reference)}</div>
-    <p><button type="button" class="btn o sm" id="cpRef">Copy reference</button></p>
+    <p><button type="button" class="btn o sm" id="cpRef">Copy reference</button></p>${extras(r.reference, r.status === 'PENDING_PAYMENT' ? due : 0)}
     <div class="exact"><small class="hint">Total</small><div class="big">${money(r.total)}</div></div>
     <div class="next"><b>What happens next</b><ul>${r.status === 'PENDING_PAYMENT' ? '<li>Save your reference number. Open this page again and tap <b>Check status or pay</b>.</li>' : '<li>We verify your payment before the ticket sale starts.</li><li>We prepare your account for the queue.</li>'}<li>Updates are sent by email only. Please check your spam folder.</li><li>On sale day, watch your Viber or Messenger for the OTP request.</li><li>After the sale, change your ticketing password back.</li>${CFG.SUBMIT_URL ? '' : '<li><b>Demo mode:</b> nothing was sent.</li>'}</ul></div>
     <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn o" type="button" id="chkSt">Check status</button><button class="btn p" type="button" onclick="location.reload()">Done ›</button></div></section>`;
