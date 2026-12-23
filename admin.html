@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1c. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1c.gs and index V1c. Rename to admin.html when uploading. -->
+<!-- VERSION: V1d. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1c.gs and index V1d. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -133,6 +133,7 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:70}
 .rs.r,.livetag{text-align:right}.tl li{text-align:left}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px;animation:beat 1.8s infinite}@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.livedot{animation:none}}
 .opt small{text-align:justify;text-justify:inter-word}details.ad>summary{padding:6px 0}.adrow{border-bottom:1px solid var(--line,#e5e7eb)}.adq{display:flex;align-items:center;gap:10px;margin:0 0 8px 30px}.adq label{font-size:12.5px;margin:0;flex:1}.adq input{width:84px}
+.f{min-width:0}.steps{margin:0 0 12px;padding-left:20px;font-size:14px;text-align:left}textarea#paste{min-height:96px}details.more{margin-top:6px}.box .mini{margin-bottom:8px}.tr .cb input{padding-right:42px}
 .pk input{cursor:pointer;text-overflow:ellipsis}.prow.on{background:var(--pale);font-weight:600}
 .wrap{max-width:640px;padding-bottom:110px;display:grid;gap:16px}
 input[type=password],input[type=url],input[type=datetime-local]{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);min-width:0}
@@ -193,6 +194,29 @@ function dressSelect(sel) {
 const dressAll = () => $$('select').forEach(dressSelect);
 new MutationObserver(dressAll).observe(document.documentElement, {childList: true, subtree: true});
 document.addEventListener('click', e => { if (!e.target.closest('.cb')) $$('.cb .plist').forEach(p => p.hidden = true); });
+
+/* type-or-pick fields: <input data-sug="venue"> gets the same dropdown look, free typing still allowed */
+const SUG = {
+  venue: ['SM Mall of Asia Arena', 'Araneta Coliseum', 'Philippine Arena', 'New Frontier Theater', 'SM Mall of Asia Concert Grounds', 'PICC Plenary Hall', 'Newport Performing Arts Theater', 'Waterfront Cebu City Hotel'],
+  site: ['smtickets.com', 'ticketnet.com.ph', 'ticketmax.ph', 'premier.ticketworld.com.ph'],
+  tier: ['VIP', 'VIP Standing', 'Floor', 'Patron', 'Lower Box', 'Upper Box', 'General Admission'],
+  sale: ['General Sale', 'Membership Presale', 'Artist Presale', 'Cardholder Presale']
+};
+function dressInput(inp) {
+  if (inp.dataset.cb) return; inp.dataset.cb = '1';
+  const w = document.createElement('div'); w.className = 'cb'; inp.before(w); w.append(inp);
+  w.insertAdjacentHTML('beforeend', '<button type="button" class="cbb" tabindex="-1" aria-label="Show suggestions"></button><div class="plist" hidden></div>');
+  const btn = w.querySelector('.cbb'), pl = w.querySelector('.plist'); inp.setAttribute('autocomplete', 'off');
+  const draw = all => { const v = inp.value.trim().toLowerCase(), list = SUG[inp.dataset.sug] || [], hits = all || !v ? list : list.filter(x => x.toLowerCase().includes(v) && x.toLowerCase() !== v);
+    pl.innerHTML = hits.map(x => `<button type="button" class="prow">${esc(x)}</button>`).join(''); pl.hidden = !hits.length; };
+  btn.addEventListener('mousedown', e => e.preventDefault());
+  btn.addEventListener('click', () => pl.hidden ? draw(true) : pl.hidden = true);
+  inp.addEventListener('input', e => { if (e.isTrusted) draw(false); });
+  inp.addEventListener('blur', () => setTimeout(() => pl.hidden = true, 160));
+  pl.addEventListener('mousedown', e => e.preventDefault());
+  pl.addEventListener('click', e => { const b = e.target.closest('.prow'); if (!b) return; inp.value = b.textContent; pl.hidden = true; inp.dispatchEvent(new Event('input', {bubbles: true})); });
+}
+new MutationObserver(() => $$('input[data-sug]').forEach(dressInput)).observe(document.documentElement, {childList: true, subtree: true});
 let C = null, TOKEN = '', counts = {}, dirty = false, tab = 'events', REQ = null, fStatus = '', fSale = '';
 const logins = {};
 const money = n => '₱' + Number(n || 0).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -205,8 +229,8 @@ async function api(body) {
   return j;
 }
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-const f = (label, path, val, type = 'text', hint = '') => `<div class="f"><label class="lbl2">${label}</label>${type === 'area'
-  ? `<textarea data-path="${path}">${esc(val)}</textarea>` : `<input type="${type}" data-path="${path}" value="${esc(val)}">`}${hint ? `<div class="mini">${hint}</div>` : ''}</div>`;
+const f = (label, path, val, type = 'text', hint = '', sug = '') => `<div class="f"><label class="lbl2">${label}</label>${type === 'area'
+  ? `<textarea data-path="${path}">${esc(val)}</textarea>` : `<input type="${type}" data-path="${path}"${sug ? ` data-sug="${sug}"` : ''} value="${esc(val)}">`}${hint ? `<div class="mini">${hint}</div>` : ''}</div>`;
 const tick = (label, path, on) => `<div class="f"><label class="chk"><input type="checkbox" data-path="${path}"${on ? ' checked' : ''}><span>${label}</span></label></div>`;
 
 function login() {
@@ -236,26 +260,93 @@ function render() {
   if (tab !== 'events') { $('#app').innerHTML = nav() + (!CFG.SUBMIT_URL ? '<div class="note warn">This tab needs your live script URL.</div>' : !REQ ? '<section class="sec"><p class="pmsg">Loading requests…</p></section>' : {requests: requestsTab, day: dayTab, totals: totalsTab}[tab]()); return; }
   const S = C.settings;
   let h = CFG.SUBMIT_URL ? '' : `<div class="note warn" style="margin:0"><b>Demo mode.</b> Changes stay in this browser only. Paste your script URL into CFG to go live.</div>`;
+  h += readBox();
   h += `<section class="sec"><h2>Events</h2>`;
   h += C.events.map((e, i) => {
     const p = `events.${i}`;
-    return `<details class="evd" data-i="${i}"${open.has(e.id) ? ' open' : ''}><summary>${esc(e.name || 'New event')} ${stateOf(e) === 'open' ? '' : '(' + stateOf(e) + ')'}</summary><div class="in">
-    <div class="f"><label class="lbl2">Status</label><select data-path="${p}.state">${[['open', 'Open to clients'], ['soon', 'Opens soon (shown, no requests yet)'], ['closed', 'Draft / closed to new requests (can still pay)'], ['cancelled', 'Cancelled (no payments)']].map(([v, t]) => `<option value="${v}"${stateOf(e) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-    ${f('Event name', p + '.name', e.name)}${f('Venue', p + '.venue', e.venue)}${f('Show date and time (PHT)', p + '.showAt', e.showAt, 'datetime-local')}${f('Ticketing website', p + '.website', e.website)}
-    <div class="g2">${f('Client slots per sale', p + '.slots', e.slots, 'number')}${f('Max tickets per client', p + '.maxQty', e.maxQty, 'number')}</div>
-    ${f('Payment deadline (hours before the sale)', p + '.cutoffHours', e.cutoffHours, 'number')}
-    <span class="lbl2">Ticketing dates</span>${e.sales.map((s, j) => `<div class="box">${f('Label', `${p}.sales.${j}.label`, s.label)}${f('Sale opens (PHT)', `${p}.sales.${j}.at`, s.at, 'datetime-local')}${f('Requirement (optional)', `${p}.sales.${j}.requirement`, s.requirement, 'text', 'e.g. fan club membership')}<div class="mini">Slots taken: ${counts[e.id + '|' + s.id] || 0}</div>${e.sales.length > 1 ? `<button type="button" class="btn o sm" data-a="delSale" data-i="${i}" data-j="${j}">Remove date</button>` : ''}</div>`).join('')}
-    <button type="button" class="btn o sm" data-a="addSale" data-i="${i}">+ Add date</button>
-    <span class="lbl2" style="margin-top:14px">Ticket tiers and prices (PHP)</span>${e.tiers.map((t, j) => `<div class="tr"><input type="text" data-path="${p}.tiers.${j}.name" value="${esc(t.name)}" placeholder="Tier"><input type="number" data-path="${p}.tiers.${j}.price" value="${esc(t.price)}" placeholder="Price"><button type="button" class="x" data-a="delTier" data-i="${i}" data-j="${j}" aria-label="Remove tier">×</button></div>`).join('')}
-    <button type="button" class="btn o sm" data-a="addTier" data-i="${i}">+ Add tier</button><div class="mini">No tiers yet? Leave empty and clients type the tier and price.</div>
-    <div style="margin-top:14px">${f('Poster image link (https)', p + '.poster', e.poster, 'url')}${f('Seat plan image link (https)', p + '.seatPlan', e.seatPlan, 'url')}${f('Note shown to clients (optional)', p + '.note', e.note, 'area')}</div>
-    <div class="mini">Direct link: https://ticketassist.hanulservices.com/?event=${esc(e.id)}</div>
-    <p><button type="button" class="btn o sm" data-a="dup" data-i="${i}">Duplicate</button> <button type="button" class="btn o sm" data-a="del" data-i="${i}">Delete</button></p></div></details>`;
-  }).join('') + `<p><button type="button" class="btn p sm" data-a="addEvent">+ New event</button></p></section>`;
-  h += `<section class="sec"><h2>Fees &amp; payment</h2><div class="g2">${f('Assistance fee %', 'settings.feeRate', Math.round(S.feeRate * 10000) / 100, 'number')}${f('Fee refunded if unsuccessful %', 'settings.refundShare', Math.round(S.refundShare * 10000) / 100, 'number')}</div>${f('Contact link', 'settings.contactUrl', S.contactUrl, 'url')}
-  ${S.methods.map((m, i) => `<div class="box">${tick('<b>Show this method</b>', `settings.methods.${i}.on`, m.on)}${f('Name', `settings.methods.${i}.label`, m.label)}${f('Instructions', `settings.methods.${i}.info`, m.info, 'area')}${f('QR image link', `settings.methods.${i}.qr`, m.qr)}${f('Payment page link', `settings.methods.${i}.link`, m.link)}</div>`).join('')}</section>`;
+    return `<details class="evd" data-i="${i}"${open.has(e.id) ? ' open' : ''}><summary>${esc(e.name || 'New event')} ${stateOf(e) === 'open' ? '' : '(' + ({soon: 'opens soon', closed: 'draft', cancelled: 'cancelled'}[stateOf(e)]) + ')'}</summary><div class="in">
+    <div class="f"><label class="lbl2">Status</label><select data-path="${p}.state">${[['closed', 'Draft (hidden, can still pay)'], ['soon', 'Opens soon (no requests yet)'], ['open', 'Open to clients'], ['cancelled', 'Cancelled (no payments)']].map(([v, t]) => `<option value="${v}"${stateOf(e) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${f('Event name', p + '.name', e.name)}${f('Venue', p + '.venue', e.venue, 'text', '', 'venue')}${f('Show date and time (PHT)', p + '.showAt', e.showAt, 'datetime-local')}${f('Ticketing website', p + '.website', e.website, 'text', '', 'site')}
+    <span class="lbl2">Ticketing dates</span>${e.sales.map((s, j) => `<div class="box">${f('Label', `${p}.sales.${j}.label`, s.label, 'text', '', 'sale')}${f('Sale opens (PHT)', `${p}.sales.${j}.at`, s.at, 'datetime-local')}<div class="mini" data-payby="${i}.${j}">${payBy(e, s)}</div>${f('Requirement (optional)', `${p}.sales.${j}.requirement`, s.requirement)}<div class="mini">Slots taken: ${counts[e.id + '|' + s.id] || 0}</div>${e.sales.length > 1 ? `<button type="button" class="btn o sm" data-a="delSale" data-i="${i}" data-j="${j}">Remove date</button>` : ''}</div>`).join('')}
+    <p style="margin:0 0 14px"><button type="button" class="btn o sm" data-a="addSale" data-i="${i}">+ Add date</button></p>
+    <span class="lbl2">Ticket tiers and prices (PHP)</span>${e.tiers.map((t, j) => `<div class="tr"><input type="text" data-sug="tier" data-path="${p}.tiers.${j}.name" value="${esc(t.name)}" placeholder="Tier"><input type="number" data-path="${p}.tiers.${j}.price" value="${esc(t.price)}" placeholder="Price"><button type="button" class="x" data-a="delTier" data-i="${i}" data-j="${j}" aria-label="Remove tier">×</button></div>`).join('')}
+    <p style="margin:0 0 14px"><button type="button" class="btn o sm" data-a="addTier" data-i="${i}">+ Add tier</button></p>
+    ${more(e.id, 'More options', `${f('Client slots per sale', p + '.slots', e.slots, 'number')}${f('Max tickets per client', p + '.maxQty', e.maxQty, 'number')}${f('Payment deadline (hours before the sale)', p + '.cutoffHours', e.cutoffHours, 'number')}
+    ${f('Note shown to clients', p + '.note', e.note, 'area')}${f('Poster image link (https)', p + '.poster', e.poster, 'url')}${f('Seat plan image link (https)', p + '.seatPlan', e.seatPlan, 'url')}
+    <div class="mini" style="margin-bottom:10px">Direct link: https://ticketassist.hanulservices.com/?event=${esc(e.id)}</div>
+    <button type="button" class="btn o sm" data-a="dup" data-i="${i}">Duplicate</button> <button type="button" class="btn o sm" data-a="del" data-i="${i}">Delete</button>`)}</div></details>`;
+  }).join('') + `<p><button type="button" class="btn p sm" data-a="addEvent">+ New blank event</button></p></section>`;
+  h += `<section class="sec">${more('fees', 'Fees &amp; payment settings', `${f('Assistance fee %', 'settings.feeRate', Math.round(S.feeRate * 10000) / 100, 'number')}${f('Fee refunded if unsuccessful %', 'settings.refundShare', Math.round(S.refundShare * 10000) / 100, 'number')}${f('Contact link', 'settings.contactUrl', S.contactUrl, 'url')}
+  ${S.methods.map((m, i) => `<div class="box">${tick('<b>Show this method</b>', `settings.methods.${i}.on`, m.on)}${f('Name', `settings.methods.${i}.label`, m.label)}${f('Instructions', `settings.methods.${i}.info`, m.info, 'area')}${f('QR image link', `settings.methods.${i}.qr`, m.qr)}${f('Payment page link', `settings.methods.${i}.link`, m.link)}</div>`).join('')}`)}</section>`;
   $('#app').innerHTML = nav() + h;
 }
+const moreOpen = new Set();
+const more = (key, title, body) => `<details class="more" data-more="${esc(key)}"${moreOpen.has(key) ? ' open' : ''}><summary>${title}</summary><div class="in">${body}</div></details>`;
+function payBy(e, s) { if (!s.at) return ''; const t = new Date(s.at + ':00+08:00').getTime() - (Number(e.cutoffHours) || 0) * 3600000; return isNaN(t) ? '' : 'Clients must pay by ' + new Intl.DateTimeFormat('en-PH', {timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}).format(new Date(t)); }
+
+/* ---------- Read page: copy a prompt, paste the AI answer back ---------- */
+let pasted = '', target = '', readMsg = '';
+const aiPrompt = () => `You are filling an event form for a ticketing assistance service in the Philippines. Today is ${phtStr(Date.now()).slice(0, 10)}.
+Read the ticket selling information I give you (pasted text and/or an attached photo) and answer with ONLY one JSON code block in exactly this shape:
+
+{
+  "name": "event name",
+  "venue": "venue name",
+  "showAt": "YYYY-MM-DDTHH:MM",
+  "website": "ticketing website domain, e.g. smtickets.com",
+  "maxQty": 4,
+  "sales": [{"label": "General Sale", "at": "YYYY-MM-DDTHH:MM", "requirement": ""}],
+  "tiers": [{"name": "VIP", "price": 12500}],
+  "note": "short notes a client should know"
+}
+
+Rules:
+- Use only what the information says. If something is not stated, use "" (or 0, or []). Never guess a date, time or price.
+- Times are Philippine time, 24-hour.
+- List every presale and general sale date separately in "sales". "requirement" is what a buyer's account needs for that date.
+- "price" is the plain number in pesos, without commas. One entry per seat section or tier.
+- "maxQty" is the maximum tickets per transaction.
+- If there are several show days, put the first in "showAt" and list all of them in "note".
+- Keep "note" under 300 characters.
+
+Here is the information:
+`;
+function readBox() {
+  return `<section class="sec"><h2>Read page</h2><ol class="steps"><li>Tap <b>Copy prompt</b>.</li><li>Paste it in ChatGPT, then add the page text or photo.</li><li>Paste the answer below and tap <b>Fill fields</b>.</li></ol>
+  <p style="margin:0 0 12px"><button type="button" class="btn o sm" data-a="copyPrompt">Copy prompt</button></p>
+  <div class="f"><label class="lbl2">Put the details into</label><select id="target"><option value="">A new event</option>${C.events.map(e => `<option value="${esc(e.id)}"${e.id === target ? ' selected' : ''}>${esc(e.name || 'Unnamed event')}</option>`).join('')}</select></div>
+  <div class="f"><label class="lbl2" for="paste">AI answer</label><textarea id="paste" rows="4" placeholder="Paste the answer here">${esc(pasted)}</textarea></div>
+  <button type="button" class="btn p full" data-a="fill">Fill fields</button>${readMsg ? `<div class="note warn" role="status">${readMsg}</div>` : ''}</section>`;
+}
+function parseAnswer(t) {
+  const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i < 0 || j < i) return null;
+  const raw = t.slice(i, j + 1);
+  for (const x of [raw, raw.replace(/[\u201C\u201D]/g, '"').replace(/,(\s*[}\]])/g, '$1')]) { try { const o = JSON.parse(x); if (o && typeof o === 'object') return o; } catch (e) {} }
+  return null;
+}
+const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n || 120) : '';
+const dt = v => { const m = str(v).match(/^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d)/); return m && !isNaN(new Date(m[1] + 'T' + m[2] + ':00+08:00').getTime()) ? m[1] + 'T' + m[2] : ''; };
+const blankEvent = () => ({id: newId('ev'), name: '', venue: '', showAt: '', website: 'smtickets.com', state: 'closed', slots: 2, maxQty: 4, cutoffHours: 2, poster: '', seatPlan: '', note: '', sales: [{id: newId('s'), label: 'General Sale', at: '', requirement: ''}], tiers: []});
+function fillFrom(text) {
+  const d = parseAnswer(text);
+  if (!d || !(str(d.name) || Array.isArray(d.sales) || Array.isArray(d.tiers))) return 'I could not read that. Paste the whole answer, including the { and } brackets.';
+  let ev = C.events.find(e => e.id === target); const isNew = !ev; if (isNew) ev = blankEvent();
+  [['name', 120], ['venue', 120], ['website', 100], ['note', 400]].forEach(([k, n]) => { const v = str(d[k], n); if (v) ev[k] = v; });
+  if (dt(d.showAt)) ev.showAt = dt(d.showAt);
+  const q = Math.floor(Number(d.maxQty)); if (q >= 1 && q <= 20) ev.maxQty = q;
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const sales = (Array.isArray(d.sales) ? d.sales : []).slice(0, 6).map(s => ({label: str(s && s.label, 60), at: dt(s && s.at), requirement: str(s && s.requirement, 120)})).filter(s => s.label || s.at);
+  if (sales.length && (isNew || (ev.sales.length === 1 && !ev.sales[0].at && !counts[ev.id + '|' + ev.sales[0].id]))) ev.sales = [];
+  sales.forEach(s => { const old = ev.sales.find(x => same(x.label, s.label || 'General Sale'));   // matching keeps the same ID, so taken slots stay counted
+    if (old) { if (s.at) old.at = s.at; if (s.requirement) old.requirement = s.requirement; } else ev.sales.push({id: newId('s'), label: s.label || 'General Sale', at: s.at, requirement: s.requirement}); });
+  (Array.isArray(d.tiers) ? d.tiers : []).slice(0, 25).forEach(t => { const name = str(t && t.name, 60), price = Number(String(t && t.price).replace(/[^\d.]/g, '')); if (!name) return;
+    const old = ev.tiers.find(x => same(x.name, name)); if (old) { if (price > 0) old.price = price; } else ev.tiers.push({id: newId('t'), name, price: price > 0 ? price : ''}); });
+  if (isNew) C.events.unshift(ev);
+  open.add(ev.id); target = ev.id; dirty = true;
+  const miss = [!ev.name && 'event name', !ev.venue && 'venue', !ev.showAt && 'show date', ev.sales.some(s => !s.at) && 'a sale date', !ev.tiers.length && 'tiers', ev.tiers.some(t => !(t.price > 0)) && 'a price'].filter(Boolean);
+  return `Filled. Please check every date and price against the source${miss.length ? '. Still missing: <b>' + miss.join(', ') + '</b>' : ''}. ${ev.note ? 'A note is under More options. ' : ''}Then tap <b>Save changes</b>.`;
+}
+
 /* ---------- requests, sale day, totals ---------- */
 const refresh = '<button type="button" class="btn o sm" data-r="refresh">↻ Refresh</button>';
 const saleKey = r => r.EventId + '|' + r.SaleId;
@@ -355,18 +446,23 @@ document.addEventListener('change', e => {
   if (id === 'fSale') { fSale = e.target.value; render(); }
   if (id === 'fEv') { fSale = e.target.value ? 'ev:' + e.target.value : ''; render(); }
 });
+document.addEventListener('change', e => { if (e.target.id === 'target') target = e.target.value; });
 document.addEventListener('input', e => {
+  if (e.target.id === 'paste') { pasted = e.target.value; return; }
   const path = e.target.dataset?.path; if (!path) return;
   const k = path.split('.'), last = k.pop(), o = k.reduce((a, x) => a[x], C);
   let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
   if (['slots', 'maxQty', 'cutoffHours', 'price'].includes(last)) v = v === '' ? '' : Number(v);
   if (last === 'feeRate' || last === 'refundShare') v = Number(v) / 100;
   o[last] = v; dirty = true;
+  $$('[data-payby]').forEach(x => { const [i, j] = x.dataset.payby.split('.'); x.textContent = payBy(C.events[i], C.events[i].sales[j]); });
 });
-document.addEventListener('toggle', e => { if (e.target.classList?.contains('evd')) { const ev = C.events[+e.target.dataset.i]; if (ev) e.target.open ? open.add(ev.id) : open.delete(ev.id); } }, true);
+document.addEventListener('toggle', e => { const mk = e.target.dataset?.more; if (mk) e.target.open ? moreOpen.add(mk) : moreOpen.delete(mk); if (e.target.classList?.contains('evd')) { const ev = C.events[+e.target.dataset.i]; if (ev) e.target.open ? open.add(ev.id) : open.delete(ev.id); } }, true);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i, j = +b.dataset.j, ev = C.events[i];
-  if (a === 'addEvent') { const n = {id: newId('ev'), name: '', venue: '', showAt: '', website: 'smtickets.com', state: 'closed', slots: 2, maxQty: 4, cutoffHours: 2, poster: '', seatPlan: '', note: '', sales: [{id: newId('s'), label: 'General Sale', at: '', requirement: ''}], tiers: []}; C.events.unshift(n); open.add(n.id); }
+  if (a === 'copyPrompt') { const t = aiPrompt(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Prompt copied'), () => { pasted = t; readMsg = 'Could not copy automatically. Select the text in the box, copy it, then clear the box.'; render(); }); return; }
+  if (a === 'fill') { readMsg = fillFrom(pasted); if (readMsg.startsWith('Filled')) pasted = ''; const y0 = scrollY; render(); scrollTo(0, y0); return; }
+  if (a === 'addEvent') { const n = blankEvent(); C.events.unshift(n); open.add(n.id); }
   if (a === 'dup') { const n = JSON.parse(JSON.stringify(ev)); n.id = newId('ev'); n.name += ' (copy)'; n.state = 'closed'; delete n.open; n.sales.forEach(s => s.id = newId('s')); C.events.splice(i + 1, 0, n); open.add(n.id); }
   if (a === 'del') { if (!confirm('Delete this event? Requests already in the sheet are kept.')) return; C.events.splice(i, 1); }
   if (a === 'addSale') ev.sales.push({id: newId('s'), label: '', at: '', requirement: ''});
