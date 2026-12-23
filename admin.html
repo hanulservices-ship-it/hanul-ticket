@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- VERSION: V1b. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1b.gs and index V1b. Rename to admin.html when uploading. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin | Hanul Ticketing</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#27a9e1;--blue:#1d75bd;--bg:#f1f2f2;--text:#1c1c1c;--body:#231f20;--muted:#4d4e50;--line:#c7eafb;--pale:#eaf6fd;--warn:#fffbeb;--warn-b:#fcd34d;--ok:#ecfdf5;--ok-b:#6ee7b7;--err:#dc2626}
+*{box-sizing:border-box}html{scroll-behavior:smooth}html,body{margin:0}
+body{font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--body);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--primary);position:relative;z-index:5}
+header .logo{flex:none;width:38px;height:38px;border-radius:9px;background:#fff;object-fit:contain;padding:3px;margin-right:2px}
+header .t{flex:1;min-width:0;max-width:1000px;margin:0 auto}
+header .t b{display:block;font-size:clamp(14px,4vw,18px);font-weight:700;line-height:1.15;color:#fff}
+.wrap{max-width:1000px;margin:0 auto;padding:18px 14px 130px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sec,.quote{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(29,117,189,.06)}
+.sec h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:clamp(17px,4.4vw,19px);font-weight:600;color:var(--text);line-height:1.25}
+.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center}
+.hide,[hidden]{display:none!important}
+@media(min-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr) 340px;gap:18px 22px}
+  .layout>.stp,.layout>#panel,.layout>.navrow,.layout>#formErr{grid-column:1}
+  .layout>.quote{grid-column:2;grid-row:1 / span 4;align-self:start;position:sticky;top:16px}
+}
+.stp{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 2px 10px rgba(29,117,189,.06)}
+.stp .spt{font-size:14px;margin-bottom:8px;color:var(--muted)}.stp .spt b{color:var(--text);font-weight:600;margin-right:4px}
+.stp .spb{display:flex;gap:6px}.stp .spb button{flex:1;height:7px;border:0;padding:0;border-radius:6px;background:var(--pale);cursor:default}.stp .spb .cur{background:var(--primary)}.stp .spb .done{background:#10b981;cursor:pointer}
+.f{margin-bottom:14px}.f:last-child{margin-bottom:0}
+.f>label,.lbl2{display:block;font-size:14px;font-weight:500;margin-bottom:6px;color:var(--text)}
+.f small,.hint,.mini{color:var(--muted);font-size:13px}.mini{margin:6px 0 0}
+input[type=text],input[type=email],input[type=tel],input[type=date],input[type=number],select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);outline:0}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(39,169,225,.2)}
+.f.bad input,.f.bad select,.f.bad textarea,.f.bad .opts{border-color:var(--err)}
+.err{color:var(--err);font-size:13px;margin-top:5px}.err:empty{display:none}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;background:#fff;text-align:left;font:inherit;color:var(--text);transition:.15s}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt .rd{flex:none;width:18px;height:18px;border:2px solid #9ec9e6;border-radius:50%;margin-top:3px;position:relative}
+.opt .tx{flex:1;min-width:0}.opt b{display:block;font-weight:600;line-height:1.3}.opt small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.opt .cp{flex:none;text-align:right;font-weight:600;color:var(--blue);font-size:14px;white-space:nowrap;padding-left:4px}.opt .cp em{display:block;font-style:normal;font-size:11px;font-weight:600;color:#15803d;margin-top:2px}
+.opt.sel{border-color:var(--blue);background:var(--pale)}.opt.sel .rd{border-color:var(--blue)}.opt.sel .rd::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--blue)}
+.btn{border:0;border-radius:12px;padding:13px 20px;font:inherit;font-weight:600;cursor:pointer;transition:.15s}
+.btn.p{background:var(--primary);color:#fff}.btn.p:hover:not(:disabled){background:var(--blue)}
+.btn.o{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}.btn.o:hover{background:var(--pale)}
+.btn.sm{padding:7px 14px;font-size:13.5px}.btn.full{width:100%}.btn:disabled{background:#93d4f0;cursor:not-allowed}
+.note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px;line-height:1.45;background:var(--pale);text-align:left}
+.note.warn{background:var(--warn);border-color:var(--warn-b)}.note.ok{background:var(--ok);border-color:var(--ok-b)}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+a{color:var(--blue)}
+details{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:14px;background:#fff}
+details summary{cursor:pointer;font-weight:500;color:var(--blue)}details .in{margin-top:8px;color:#374151;text-align:left}details .in p{margin:0 0 8px}details .in ul{margin:4px 0 8px;padding-left:18px}details .in li{margin:0 0 4px}
+details>summary{list-style:none;display:flex;align-items:center;gap:10px}details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";flex:none;width:26px;height:26px;border-radius:50%;background:var(--pale) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%231d75bd' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;transition:transform .2s}
+details[open]>summary::before{transform:rotate(180deg)}
+.in.scroll{max-height:46vh;overflow-y:auto;padding-right:6px;font-size:13px}.in.scroll,.in.scroll *{text-align:left}.in.scroll h4{margin:12px 0 4px;font-size:13.5px}
+.f>label.chk,.chk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;cursor:pointer;font-weight:400}.chk input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--primary)}.chk b{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px}
+.chip{border:1.5px solid var(--blue);color:var(--blue);background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}.chip:hover,.chip.sel{background:var(--blue);color:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:520px){.g2{grid-template-columns:1fr}}
+.erow{display:grid;grid-template-columns:1fr 84px 30px;gap:8px;align-items:center;margin-bottom:8px}
+.erow select,.erow input{padding:9px 10px;font-size:15px;border-radius:10px}.erow>button{border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer}
+.flags{display:grid;gap:6px;margin-top:12px}
+.flag{padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.4;border:1px solid;text-align:left}
+.flag.high{background:#fef2f2;border-color:#fca5a5;color:#991b1b}.flag.med{background:var(--warn);border-color:var(--warn-b);color:#92400e}
+.flag.low{background:var(--pale);border-color:var(--line);color:var(--blue)}.flag.ok{background:var(--ok);border-color:var(--ok-b);color:#047857}
+.area{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ok);border:1px solid var(--ok-b);font-size:13.5px}.area.far{background:var(--warn);border-color:var(--warn-b)}
+.cb{position:relative}.cb input{padding-right:46px}
+.cb .cbb{position:absolute;right:8px;top:7px;width:28px;height:28px;border:0;border-radius:50%;background:var(--pale) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%231d75bd' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;cursor:pointer}
+.plist{margin-top:6px;border:1px solid var(--line);border-radius:14px;max-height:230px;overflow-y:auto;background:#fff}
+.cb .plist{position:absolute;left:0;right:0;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.12);margin-top:4px}
+.prow{display:block;width:100%;padding:10px 14px;border:0;border-bottom:1px solid var(--pale);background:#fff;text-align:left;font:inherit;font-size:14.5px;color:var(--text);cursor:pointer}.prow:hover{background:var(--pale)}
+.pmsg{padding:12px;text-align:center;color:var(--muted);font-size:13.5px}
+.tl{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.tl li{display:flex;gap:10px;align-items:flex-start;font-size:14px}.tl li b{flex:0 0 46%;font-weight:600;color:var(--text)}.tl li span{flex:1;color:var(--muted)}
+table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}.cmp th,.cmp td{border-bottom:1px solid var(--pale);padding:6px 4px;text-align:center;vertical-align:top}.cmp th:first-child,.cmp td:first-child{text-align:left;width:28%;color:var(--muted)}.cmp th{background:var(--pale);color:var(--blue)}
+.quote{padding:0;overflow:hidden}.qh{background:var(--pale);padding:12px 16px;font-weight:600;color:var(--blue);border-bottom:1px solid var(--line)}.qb{padding:14px 16px}
+.qline{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px}.qline span:first-child{color:var(--muted);min-width:0;overflow-wrap:anywhere}.qline span:last-child{font-weight:500;text-align:right}
+.qsep{border-top:1px dashed var(--line);margin:8px 0 2px}
+.tot{border-top:1px dashed var(--line);margin-top:8px;padding-top:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tot b{font-size:14px}.estbig{font-size:clamp(20px,5.4vw,25px);font-weight:700;color:var(--blue);line-height:1.1;text-align:right}
+.rs{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.4;text-align:left}
+.tbd{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--warn);border:1px solid var(--warn-b);font-size:13px;color:#92400e}.tbd ul{margin:4px 0 0;padding-left:18px}
+@keyframes upd{0%{background:rgba(39,169,225,0)}18%{background:rgba(39,169,225,.30);transform:scale(1.05)}100%{background:rgba(39,169,225,0);transform:scale(1)}}
+.upd{display:inline-block;border-radius:8px;animation:upd 1.6s ease-out}
+@media(prefers-reduced-motion:reduce){.upd{animation:none}}
+.navrow{display:flex;justify-content:space-between;gap:10px}.navrow .btn{min-width:120px}
+.dock{display:none}.dockback{display:none}
+@media(max-width:899px){
+  .navrow .desk{display:none}.navrow{justify-content:flex-start}.navrow #back{display:none}
+  .quote{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;border-radius:18px 18px 0 0;border-bottom:0;box-shadow:0 -8px 28px rgba(0,0,0,.16);padding-bottom:env(safe-area-inset-bottom);background:#fff}
+  .qh{padding:10px 14px;cursor:pointer;border-bottom:0;background:#fff;position:relative}
+  .qh::before{content:"";position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:4px;background:#d5dde3}
+  .qtitle{display:none}
+  .dock{display:flex;align-items:center;gap:10px;width:100%;padding-top:6px}
+  .dock .dt{flex:1;min-width:0}.dock .dt small{display:block;color:var(--muted);font-size:12px;line-height:1.1}.dock .dt b{font-size:17px;color:var(--blue);font-weight:700}
+  .chev{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pale);position:relative}
+  .chev::before{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-left:2.5px solid var(--blue);border-top:2.5px solid var(--blue);border-radius:2px;transform:translate(-50%,-30%) rotate(45deg);transition:transform .2s}
+  .quote.open .chev::before{transform:translate(-50%,-70%) rotate(225deg)}
+  .dock .btn{padding:11px 18px;white-space:nowrap}.dock .dockback{display:block;padding:11px 14px;font-size:18px;line-height:1}
+  .qb{display:none;max-height:52vh;overflow:auto;border-top:1px solid var(--line)}.quote.open .qb{display:block}
+}
+#rvw,#ovl,#rsm{position:fixed;inset:0;background:rgba(28,28,28,.45);display:none;place-items:center;z-index:60;padding:14px}
+.modal{background:#fff;border-radius:16px;padding:22px;width:min(92%,420px);text-align:center}
+.rv{padding:0;width:min(100%,480px);max-height:88vh;display:flex;flex-direction:column;text-align:left}
+.rv h3{margin:0;padding:16px 18px 10px;font-size:18px;font-weight:600;color:var(--primary)}
+#rvBody{padding:0 18px;overflow:auto;flex:1}
+.rrow{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--pale);font-size:14px}.rrow span:first-child{flex:0 0 36%;color:var(--muted)}.rrow span:last-child{flex:1;font-weight:500;overflow-wrap:anywhere;min-width:0}
+.rvbtns{display:flex;gap:10px;padding:12px 18px 16px}.rvbtns .btn{flex:1;padding:12px 8px}
+#rsm h3{margin:0 0 8px;font-size:18px}#rsm p{margin:0 0 16px;color:var(--muted);font-size:14.5px}#rsm .rvbtns{padding:0;justify-content:center}
+.prog .pt{font-weight:500;color:var(--blue)}.prog .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:12px}.prog .bar i{display:block;height:100%;width:8%;background:var(--primary);border-radius:99px;transition:width .9s ease}
+.done{text-align:center;padding:26px 18px}.done h2{justify-content:center;color:var(--primary);font-size:clamp(20px,5.6vw,26px)}
+.done .ref{display:inline-block;margin-top:10px;padding:8px 16px;border-radius:12px;background:var(--pale);border:1px solid var(--line);font-weight:600;color:var(--blue)}
+.exact{text-align:center;padding:6px 0 2px}.exact .big{font-size:clamp(22px,6.5vw,28px);font-weight:700;color:var(--blue)}
+.next{margin:18px auto 0;max-width:460px;text-align:left;font-size:13.5px;color:var(--muted);background:var(--pale);border-radius:14px;padding:12px 16px}.next ul{margin:6px 0 0;padding-left:18px}.next li{margin:0 0 6px;text-align:left}
+canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:70}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,12px);background:#1c1c1c;color:#fff;padding:9px 16px;border-radius:99px;font-size:13.5px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:90vw;text-align:center}
+#toast.show{opacity:.93;transform:translate(-50%,0)}@media(min-width:900px){#toast{bottom:28px}}
+#offBar{position:fixed;top:0;left:0;right:0;z-index:90;background:#92400e;color:#fff;text-align:center;font-size:13.5px;padding:8px 12px}
+[data-w],.sec{scroll-margin-top:70px}
+#formErr{color:var(--err);font-size:14px;font-weight:500;text-align:center}#formErr:empty{display:none}
+
+.qline span:first-child{flex:0 0 auto;overflow-wrap:normal}
+@media(max-width:560px){.opt{flex-wrap:wrap}.opt .tx{flex:1 1 calc(100% - 40px)}.opt .cp{flex:1 1 100%;text-align:left;padding:0 0 0 30px;margin-top:-2px}}
+
+.opt .cp em.w{color:var(--muted);font-weight:500;font-size:11.5px}
+.kw{display:block;font-size:12px;font-weight:500;color:var(--muted);text-align:right;line-height:1.3}.qline>span:last-child{text-align:right}
+.note,.rs,.hint,.mini,.flag,.tbd,.area,.intro,.next li,.rv p,details .in,details .in *,.in.scroll,.in.scroll *,.tl+p{text-align:justify;text-justify:inter-word}
+.rs.r,.livetag{text-align:right}.tl li{text-align:left}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px;animation:beat 1.8s infinite}@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.livedot{animation:none}}
+.opt small{text-align:justify;text-justify:inter-word}details.ad>summary{padding:6px 0}.adrow{border-bottom:1px solid var(--line,#e5e7eb)}.adq{display:flex;align-items:center;gap:10px;margin:0 0 8px 30px}.adq label{font-size:12.5px;margin:0;flex:1}.adq input{width:84px}
+.wrap{max-width:640px;padding-bottom:110px;display:grid;gap:16px}
+input[type=password],input[type=url],input[type=datetime-local]{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);min-width:0}
+.box{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) 120px 36px;gap:8px;margin-bottom:8px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--pale);padding:4px;border-radius:14px;position:sticky;top:0;z-index:10}.tabs button{border:0;background:none;border-radius:10px;padding:10px 2px;font:inherit;font-size:13.5px;font-weight:600;color:var(--blue);cursor:pointer}.tabs button.on{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(29,117,189,.25)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.rq{overflow-wrap:anywhere;font-size:14px}.rq .hd{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:6px}.tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--pale);color:var(--blue);white-space:nowrap}
+.x{border:0;background:none;font-size:22px;color:var(--muted);cursor:pointer}
+details.evd>summary{font-size:15px}
+.bar2{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:12px;box-shadow:0 -6px 20px rgba(0,0,0,.12);z-index:20}.bar2 .btn{display:block;width:100%;max-width:640px;margin:0 auto}
+.note,.hint,.mini,details .in,details .in *{text-align:left}
+</style>
+</head>
+<body>
+<header><img class="logo" src="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png" alt="Hanul Services"><div class="t"><b>Ticketing Admin</b></div></header>
+<div class="wrap" id="app"></div>
+<div class="bar2" id="bar" hidden><button class="btn p" type="button" id="saveBtn">Save changes</button></div>
+<div id="toast" role="status"></div>
+<script>
+/* =====================  CONFIG – EDIT THIS ONE LINE  ===================== */
+const CFG = {
+  SUBMIT_URL: 'https://script.google.com/macros/s/AKfycbw4lbyCOE87nsLYU8zJXWpDJvvHfi5kAZ0ZkXBi8vjUGMRFrXn66Etcv3QU7cxnO4sr/exec'   // same /exec URL as index.html. '' = demo mode (saved in this browser only).
+};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const DEMO_KEY = 'hanul_ticket_demo_cfg';
+const pad = n => String(n).padStart(2, '0');
+const phtStr = ms => { const d = new Date(ms + 8 * 3600000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+const day = n => phtStr(Date.now() + n * 86400000).slice(0, 10);
+const DEF_SETTINGS = {feeRate: .15, refundShare: .8, contactUrl: 'https://www.hanulservices.com/cs-talk', methods: [
+  {id: 'local', label: 'Local Bank / E-Wallet (InstaPay QR)', on: true, info: 'Scan the InstaPay QR code, pay the exact amount, then screenshot your receipt. Transfer fees may apply.', qr: 'https://images.fillout.com/orgid-556336/flowpublicid-jJahGWea5fus/widgetid-5TUe/kzfqLreopj4VMkacYrF5ea/IMG_20250827_1347382.jpg?a=rCPaUgcQmntHF2dAnnvvoE', link: ''},
+  {id: 'bux', label: 'BUx Secured Payment Gateway', on: true, info: 'Open the payment page, fill in your details, choose a payment method and channel, then tap Pay Now. Transfer fees may apply.', qr: '', link: 'https://app.bux.ph/hanulservices'},
+  {id: 'wise', label: 'Wise / Remitly', on: true, info: 'Send to a Philippine peso local bank account:\nAccount name: Angelica Macalalad\nBank: GoTyme Bank\nAccount number: 0163-6643-8265\nRecipient address: Calaca, Batangas', qr: '', link: ''}
+]};
+const sampleEvent = () => ({id: 'sample-fanmeet', name: 'SAMPLE: Artist Fanmeeting in Manila', venue: 'SM Mall of Asia Arena', showAt: day(75) + 'T18:00', website: 'smtickets.com', open: true, slots: 2, maxQty: 4, cutoffHours: 2, poster: '', seatPlan: '', note: '',
+  sales: [{id: 's1', label: 'Membership Presale', at: day(20) + 'T10:00', requirement: 'Official fan club membership'}, {id: 's2', label: 'General Sale', at: day(21) + 'T12:00', requirement: ''}],
+  tiers: [{id: 't1', name: 'VIP', price: 12500}, {id: 't2', name: 'Patron', price: 9500}, {id: 't3', name: 'Lower Box', price: 7500}, {id: 't4', name: 'Upper Box', price: 4500}]});
+let C = null, KEY = '', counts = {}, dirty = false, tab = 'events', REQ = null, fStatus = '', fSale = '';
+const logins = {};
+const money = n => '₱' + Number(n || 0).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const stateOf = e => e.state || (e.open ? 'open' : 'closed');
+let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3500); }
+async function api(body) {
+  const r = await fetch(CFG.SUBMIT_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
+  const j = await r.json(); if (!j.ok) throw new Error(j.error); return j;
+}
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const f = (label, path, val, type = 'text', hint = '') => `<div class="f"><label class="lbl2">${label}</label>${type === 'area'
+  ? `<textarea data-path="${path}">${esc(val)}</textarea>` : `<input type="${type}" data-path="${path}" value="${esc(val)}">`}${hint ? `<div class="mini">${hint}</div>` : ''}</div>`;
+const tick = (label, path, on) => `<div class="f"><label class="chk"><input type="checkbox" data-path="${path}"${on ? ' checked' : ''}><span>${label}</span></label></div>`;
+
+function login() {
+  $('#app').innerHTML = `<section class="sec"><h2>Sign in</h2><div class="f"><label class="lbl2">Admin key</label><input type="password" id="key" autocomplete="current-password"></div><button class="btn p full" id="in" type="button">Open setup ›</button><div class="err" id="le"></div></section>`;
+  $('#in').onclick = async () => { $('#le').textContent = 'Checking…'; try { KEY = $('#key').value.trim(); await load(); } catch (e) { $('#le').textContent = e.message; } };
+}
+async function load() {
+  if (CFG.SUBMIT_URL) { const r = await api({action: 'adminGet', key: KEY}); C = r.config; counts = r.counts; }
+  else { try { C = JSON.parse(localStorage.getItem(DEMO_KEY) || 'null'); } catch (e) {} C = C || {settings: DEF_SETTINGS, events: [sampleEvent()]}; }
+  C.settings = Object.assign(JSON.parse(JSON.stringify(DEF_SETTINGS)), C.settings); C.events = C.events || [];
+  $('#bar').hidden = false; render();
+}
+const open = new Set();
+const TABS = [['events', 'Events'], ['requests', 'Requests'], ['day', 'Sale day'], ['totals', 'Totals']];
+const nav = () => `<nav class="tabs">${TABS.map(([v, t]) => `<button type="button" data-tab="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</nav>`;
+function render() {
+  $('#bar').hidden = tab !== 'events';
+  if (tab !== 'events') { $('#app').innerHTML = nav() + (!CFG.SUBMIT_URL ? '<div class="note warn">This tab needs your live script URL.</div>' : !REQ ? '<section class="sec"><p class="pmsg">Loading requests…</p></section>' : {requests: requestsTab, day: dayTab, totals: totalsTab}[tab]()); return; }
+  const S = C.settings;
+  let h = CFG.SUBMIT_URL ? '' : `<div class="note warn" style="margin:0"><b>Demo mode.</b> Changes stay in this browser only. Paste your script URL into CFG to go live.</div>`;
+  h += `<section class="sec"><h2>Events</h2>`;
+  h += C.events.map((e, i) => {
+    const p = `events.${i}`;
+    return `<details class="evd" data-i="${i}"${open.has(e.id) ? ' open' : ''}><summary>${esc(e.name || 'New event')} ${stateOf(e) === 'open' ? '' : '(' + stateOf(e) + ')'}</summary><div class="in">
+    <div class="f"><label class="lbl2">Status</label><select data-path="${p}.state">${[['open', 'Open to clients'], ['soon', 'Opens soon (shown, no requests yet)'], ['closed', 'Draft / closed to new requests (can still pay)'], ['cancelled', 'Cancelled (no payments)']].map(([v, t]) => `<option value="${v}"${stateOf(e) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${f('Event name', p + '.name', e.name)}${f('Venue', p + '.venue', e.venue)}${f('Show date and time (PHT)', p + '.showAt', e.showAt, 'datetime-local')}${f('Ticketing website', p + '.website', e.website)}
+    <div class="g2">${f('Client slots per sale', p + '.slots', e.slots, 'number')}${f('Max tickets per client', p + '.maxQty', e.maxQty, 'number')}</div>
+    ${f('Payment deadline (hours before the sale)', p + '.cutoffHours', e.cutoffHours, 'number')}
+    <span class="lbl2">Ticketing dates</span>${e.sales.map((s, j) => `<div class="box">${f('Label', `${p}.sales.${j}.label`, s.label)}${f('Sale opens (PHT)', `${p}.sales.${j}.at`, s.at, 'datetime-local')}${f('Requirement (optional)', `${p}.sales.${j}.requirement`, s.requirement, 'text', 'e.g. fan club membership')}<div class="mini">Slots taken: ${counts[e.id + '|' + s.id] || 0}</div>${e.sales.length > 1 ? `<button type="button" class="btn o sm" data-a="delSale" data-i="${i}" data-j="${j}">Remove date</button>` : ''}</div>`).join('')}
+    <button type="button" class="btn o sm" data-a="addSale" data-i="${i}">+ Add date</button>
+    <span class="lbl2" style="margin-top:14px">Ticket tiers and prices (PHP)</span>${e.tiers.map((t, j) => `<div class="tr"><input type="text" data-path="${p}.tiers.${j}.name" value="${esc(t.name)}" placeholder="Tier"><input type="number" data-path="${p}.tiers.${j}.price" value="${esc(t.price)}" placeholder="Price"><button type="button" class="x" data-a="delTier" data-i="${i}" data-j="${j}" aria-label="Remove tier">×</button></div>`).join('')}
+    <button type="button" class="btn o sm" data-a="addTier" data-i="${i}">+ Add tier</button><div class="mini">No tiers yet? Leave empty and clients type the tier and price.</div>
+    <div style="margin-top:14px">${f('Poster image link (https)', p + '.poster', e.poster, 'url')}${f('Seat plan image link (https)', p + '.seatPlan', e.seatPlan, 'url')}${f('Note shown to clients (optional)', p + '.note', e.note, 'area')}</div>
+    <div class="mini">Direct link: https://ticketassist.hanulservices.com/?event=${esc(e.id)}</div>
+    <p><button type="button" class="btn o sm" data-a="dup" data-i="${i}">Duplicate</button> <button type="button" class="btn o sm" data-a="del" data-i="${i}">Delete</button></p></div></details>`;
+  }).join('') + `<p><button type="button" class="btn p sm" data-a="addEvent">+ New event</button></p></section>`;
+  h += `<section class="sec"><h2>Fees &amp; payment</h2><div class="g2">${f('Assistance fee %', 'settings.feeRate', Math.round(S.feeRate * 10000) / 100, 'number')}${f('Fee refunded if unsuccessful %', 'settings.refundShare', Math.round(S.refundShare * 10000) / 100, 'number')}</div>${f('Contact link', 'settings.contactUrl', S.contactUrl, 'url')}
+  ${S.methods.map((m, i) => `<div class="box">${tick('<b>Show this method</b>', `settings.methods.${i}.on`, m.on)}${f('Name', `settings.methods.${i}.label`, m.label)}${f('Instructions', `settings.methods.${i}.info`, m.info, 'area')}${f('QR image link', `settings.methods.${i}.qr`, m.qr)}${f('Payment page link', `settings.methods.${i}.link`, m.link)}</div>`).join('')}</section>`;
+  $('#app').innerHTML = nav() + h;
+}
+/* ---------- requests, sale day, totals ---------- */
+const refresh = '<button type="button" class="btn o sm" data-r="refresh">↻ Refresh</button>';
+const saleKey = r => r.EventId + '|' + r.SaleId;
+const saleOptions = () => [...new Map(REQ.map(r => [saleKey(r), r.Event + ' · ' + r.Sale])).entries()];
+const select = (id, val, list) => `<select id="${id}" style="margin-bottom:10px">${list.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+function actions(r) {
+  const b = (op, t) => `<button type="button" class="btn ${op === 'verify' || op === 'secured' ? 'p' : 'o'} sm" data-op="${op}" data-ref="${esc(r.Reference)}">${t}</button>`, st = r.Status, done = r['Refunded at'];
+  let h = '';
+  if (st === 'PAID_REVIEW') h += b('verify', 'Verify payment') + b('reject', 'Reject');
+  if (st === 'PENDING_PAYMENT') h += b('cancel', 'Cancel');
+  if (['VERIFIED', 'SECURED', 'UNSUCCESSFUL'].includes(st) && !done) h += b('secured', 'Secured…') + b('unsuccessful', 'Unsuccessful');
+  if (['SECURED', 'UNSUCCESSFUL', 'OVERFLOW'].includes(st) && !done && (st === 'OVERFLOW' || Number(r['Refund due']) > 0)) h += b('refunded', 'Mark refunded');
+  if ((st === 'OVERFLOW' && !done) || st === 'REJECTED') h += b('accept', 'Accept into slot');
+  return h ? `<div class="acts">${h}</div>` : '';
+}
+const files = (label, v) => String(v || '').split('\n').filter(u => /^https:/.test(u)).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${label} ${i + 1}</a>`).join(' · ');
+const card = r => `<div class="box rq"><div class="hd"><b>${esc(r.Name)}</b><span class="tag">${esc(String(r.Status).replace(/_/g, ' '))}</span></div>
+  <div>${esc(r.Reference)} · ${esc(r.Event)} · ${esc(r.Sale)}</div><div>${esc(r.Email)} · ${esc(r.Mobile)}</div>
+  <div class="pre" style="white-space:pre-line;margin:6px 0">${esc(r.Preferences)}</div><div>If unavailable: ${esc(r.Fallback)}</div>
+  <div><b>Total ${money(r['Total to pay'])}</b>${r['Payment method'] ? ' · ' + esc(r['Payment method']) : ''}</div>
+  ${r.Secured ? `<div>Secured: ${esc(r.Secured)}</div>` : ''}${Number(r['Refund due']) ? `<div>Refund due ${money(r['Refund due'])}${r['Refunded at'] ? ' · sent ' + esc(r['Refunded at'].replace('T', ' ')) : ''}</div>` : ''}
+  <div>Refund to: ${esc(r['Refund method'])} ${esc(r['Refund details'])} ${files('QR', r['Refund file'])}</div>${r['Payment proof'] ? `<div>${files('Proof', r['Payment proof'])}</div>` : ''}${r.Notes ? `<div>Notes: ${esc(r.Notes)}</div>` : ''}${actions(r)}</div>`;
+function requestsTab() {
+  const st = [['', 'All statuses'], ...['PAID_REVIEW', 'PENDING_PAYMENT', 'VERIFIED', 'SECURED', 'UNSUCCESSFUL', 'OVERFLOW', 'REJECTED', 'CANCELLED'].map(x => [x, x.replace(/_/g, ' ')])];
+  const list = REQ.filter(r => !fStatus || r.Status === fStatus);
+  return `<section class="sec"><h2>Requests (${list.length})</h2>${select('fStatus', fStatus, st)}<p>${refresh}</p>${list.map(card).join('') || '<p class="pmsg">No requests.</p>'}</section>`;
+}
+function dayTab() {
+  const sales = saleOptions(); if (!sales.length) return `<section class="sec"><p class="pmsg">No requests yet.</p>${refresh}</section>`;
+  if (!sales.some(x => x[0] === fSale)) fSale = sales[0][0];
+  const list = REQ.filter(r => saleKey(r) === fSale && ['VERIFIED', 'PAID_REVIEW', 'SECURED', 'UNSUCCESSFUL'].includes(r.Status)).reverse();
+  return `<section class="sec"><h2>Sale day</h2>${select('fSale', fSale, sales)}<p>${refresh}</p>${list.map((r, i) => { const l = logins[r.Reference];
+    return `<div class="box rq"><div class="hd"><b>Client ${i + 1}: ${esc(r.Name)}</b><span class="tag">${esc(r.Status.replace(/_/g, ' '))}</span></div>${r.Status === 'PAID_REVIEW' ? '<div class="flag med">Payment not verified yet</div>' : ''}
+    <div style="white-space:pre-line;font-size:16px;font-weight:600;margin:6px 0">${esc(r.Preferences)}</div><div>If unavailable: ${esc(r.Fallback)}</div>${r.Notes ? `<div>Notes: ${esc(r.Notes)}</div>` : ''}
+    <div>OTP: <b>${esc(r['OTP contact'])}</b></div>
+    ${l ? `<div class="note">Login: <b>${esc(l.login)}</b> <button type="button" class="btn o sm" data-copy="${r.Reference}|login">Copy</button><br>Password: <b>${esc(l.password)}</b> <button type="button" class="btn o sm" data-copy="${r.Reference}|password">Copy</button></div>` : `<div class="acts"><button type="button" class="btn p sm" data-login="${esc(r.Reference)}">Show login</button></div>`}${actions(r)}</div>`; }).join('') || '<p class="pmsg">No paid clients for this date.</p>'}</section>`;
+}
+function totalsTab() {
+  const evs = [['', 'All events'], ...new Map(REQ.map(r => [r.EventId, r.Event])).entries()];
+  const list = REQ.filter(r => !fSale.startsWith('ev:') || r.EventId === fSale.slice(3));
+  const sum = (filter, col) => list.filter(filter).reduce((a, r) => a + (Number(r[col]) || 0), 0);
+  const L = (a, v) => `<div class="qline"><span>${a}</span><span>${v}</span></div>`;
+  return `<section class="sec"><h2>Totals</h2>${select('fEv', fSale.startsWith('ev:') ? fSale.slice(3) : '', evs)}
+  ${L('Payments waiting for your check', money(sum(r => r.Status === 'PAID_REVIEW', 'Total to pay')))}
+  ${L('Verified money received', money(sum(r => ['VERIFIED', 'SECURED', 'UNSUCCESSFUL', 'REFUNDED'].includes(r.Status), 'Total to pay')))}
+  ${L('Refunds still to send', money(sum(r => !r['Refunded at'] && ['SECURED', 'UNSUCCESSFUL'].includes(r.Status), 'Refund due') + sum(r => !r['Refunded at'] && r.Status === 'OVERFLOW', 'Total to pay')))}
+  ${L('Refunds sent', money(sum(r => r['Refunded at'], 'Refund due')))}
+  <div class="tot"><b>Fees earned</b><span class="estbig">${money(sum(() => true, 'Fee earned'))}</span></div><p class="mini">Fees are counted once you record a result. Bank transfer charges are not included.</p><p>${refresh}</p></section>`;
+}
+async function loadReq() { try { REQ = (await api({action: 'adminList', key: KEY})).requests; } catch (e) { toast(e.message); REQ = REQ || []; } render(); }
+function securedForm(btn, r) {
+  const prefs = String(r.Preferences).split('\n').map(l => l.match(/^\d+\. (.*) x (\d+) @ ([\d.]+)$/)).filter(Boolean);
+  const box = btn.closest('.box'); box.querySelector('.sf')?.remove();
+  box.insertAdjacentHTML('beforeend', `<div class="sf note"><label class="lbl2">Which tier did you get?</label><select class="sp">${prefs.map((m, i) => `<option value="${i}">${esc(m[1])}</option>`).join('')}<option value="x">Another tier</option></select>
+    <div class="g2" style="margin-top:8px"><div><label class="lbl2">Tier name</label><input type="text" class="st"></div><div><label class="lbl2">Price per ticket</label><input type="number" class="sr"></div>
+    <div><label class="lbl2">Tickets wanted</label><input type="number" class="sw"></div><div><label class="lbl2">Tickets secured</label><input type="number" class="sg"></div></div>
+    <div class="acts"><button type="button" class="btn p sm sv">Save result</button></div></div>`);
+  const f = box.querySelector('.sf'), q = c => f.querySelector(c);
+  const fill = () => { const m = prefs[q('.sp').value]; q('.st').value = m ? m[1] : ''; q('.sr').value = m ? m[3] : ''; q('.sw').value = q('.sg').value = m ? m[2] : prefs[0][2]; };
+  q('.sp').onchange = fill; fill();
+  q('.sv').onclick = () => act({op: 'secured', reference: r.Reference, tier: q('.st').value, price: q('.sr').value, wanted: q('.sw').value, got: q('.sg').value});
+}
+async function act(body) {
+  if (busyAct) return; busyAct = true;
+  try { await api({action: 'adminSet', key: KEY, ...body}); toast('Updated'); await loadReq(); } catch (e) { toast(e.message); }
+  busyAct = false;
+}
+let busyAct = false;
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; if (tab !== 'events') { fSale = ''; render(); if (CFG.SUBMIT_URL) await loadReq(); } else render(); return; }
+  const b = e.target.closest('[data-op],[data-login],[data-copy],[data-r]'); if (!b) return;
+  if (b.dataset.r) return loadReq();
+  if (b.dataset.copy) { const [ref, k] = b.dataset.copy.split('|'); navigator.clipboard?.writeText(logins[ref][k]).then(() => toast('Copied')); return; }
+  if (b.dataset.login) { try { logins[b.dataset.login] = await api({action: 'adminLogin', key: KEY, reference: b.dataset.login}); render(); } catch (x) { toast(x.message); } return; }
+  const r = REQ.find(x => x.Reference === b.dataset.ref), op = b.dataset.op;
+  if (op === 'secured') return securedForm(b, r);
+  const ask = {verify: 'Did you see the money in your account?', reject: 'Reject this payment?', cancel: 'Cancel this request?', unsuccessful: 'Mark as unsuccessful?', refunded: 'Have you already sent the refund?', accept: 'Give this client a slot?'}[op];
+  if (confirm(ask)) act({op, reference: r.Reference});
+});
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'fStatus') { fStatus = e.target.value; render(); }
+  if (id === 'fSale') { fSale = e.target.value; render(); }
+  if (id === 'fEv') { fSale = e.target.value ? 'ev:' + e.target.value : ''; render(); }
+});
+document.addEventListener('input', e => {
+  const path = e.target.dataset?.path; if (!path) return;
+  const k = path.split('.'), last = k.pop(), o = k.reduce((a, x) => a[x], C);
+  let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (['slots', 'maxQty', 'cutoffHours', 'price'].includes(last)) v = v === '' ? '' : Number(v);
+  if (last === 'feeRate' || last === 'refundShare') v = Number(v) / 100;
+  o[last] = v; dirty = true;
+});
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('evd')) { const ev = C.events[+e.target.dataset.i]; if (ev) e.target.open ? open.add(ev.id) : open.delete(ev.id); } }, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i, j = +b.dataset.j, ev = C.events[i];
+  if (a === 'addEvent') { const n = {id: newId('ev'), name: '', venue: '', showAt: '', website: 'smtickets.com', state: 'closed', slots: 2, maxQty: 4, cutoffHours: 2, poster: '', seatPlan: '', note: '', sales: [{id: newId('s'), label: 'General Sale', at: '', requirement: ''}], tiers: []}; C.events.unshift(n); open.add(n.id); }
+  if (a === 'dup') { const n = JSON.parse(JSON.stringify(ev)); n.id = newId('ev'); n.name += ' (copy)'; n.state = 'closed'; delete n.open; n.sales.forEach(s => s.id = newId('s')); C.events.splice(i + 1, 0, n); open.add(n.id); }
+  if (a === 'del') { if (!confirm('Delete this event? Requests already in the sheet are kept.')) return; C.events.splice(i, 1); }
+  if (a === 'addSale') ev.sales.push({id: newId('s'), label: '', at: '', requirement: ''});
+  if (a === 'delSale') ev.sales.splice(j, 1);
+  if (a === 'addTier') ev.tiers.push({id: newId('t'), name: '', price: ''});
+  if (a === 'delTier') ev.tiers.splice(j, 1);
+  dirty = true; const y = scrollY; render(); scrollTo(0, y);
+});
+function problems() {
+  const S = C.settings;
+  if (!(S.feeRate >= 0 && S.feeRate < 1) || !(S.refundShare >= 0 && S.refundShare <= 1)) return 'Check the fee percentages.';
+  if (!S.methods.some(m => m.on)) return 'Turn on at least one payment method.';
+  for (const e of C.events.filter(x => stateOf(x) === 'open' || stateOf(x) === 'soon')) {
+    const n = e.name || 'An open event';
+    if (!e.name || !e.venue || !e.showAt || !e.website) return n + ': fill in name, venue, show date and website.';
+    if (!(e.slots >= 1) || !(e.maxQty >= 1) || !(e.cutoffHours >= 0)) return n + ': check slots, max tickets and deadline.';
+    if (e.sales.some(s => !s.label || !s.at)) return n + ': every ticketing date needs a label and time.';
+    if (e.tiers.some(t => !t.name || !(t.price > 0))) return n + ': every tier needs a name and price.';
+  }
+  return '';
+}
+$('#saveBtn').onclick = async () => {
+  const p = problems(); if (p) return toast(p);
+  const b = $('#saveBtn'); b.disabled = true;
+  try { if (CFG.SUBMIT_URL) await api({action: 'adminSave', key: KEY, config: C}); else localStorage.setItem(DEMO_KEY, JSON.stringify(C)); dirty = false; toast('Saved'); }
+  catch (e) { toast('Not saved: ' + e.message); }
+  b.disabled = false;
+};
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+if (CFG.SUBMIT_URL) login(); else load();
+</script>
+</body>
+</html>
