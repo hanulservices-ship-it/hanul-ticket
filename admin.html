@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1e. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1e.gs and index V1e. Rename to admin.html when uploading. -->
+<!-- VERSION: V1f. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1f.gs and index V1f. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -381,8 +381,9 @@ function actions(r) {
   let h = '';
   if (st === 'PAID_REVIEW') h += b('verify', 'Verify payment') + b('reject', 'Reject…');
   if (st === 'PENDING_PAYMENT') h += b('cancel', 'Cancel');
+  if (['PAID_REVIEW', 'VERIFIED'].includes(st)) h += b('clientcancel', 'Client cancels') + b('orgcancel', 'Sale cancelled');
   if (['VERIFIED', 'SECURED', 'UNSUCCESSFUL'].includes(st) && !done) h += b('secured', 'Secured…') + b('unsuccessful', 'Unsuccessful');
-  if (['SECURED', 'UNSUCCESSFUL', 'OVERFLOW'].includes(st) && !done && (st === 'OVERFLOW' || Number(r['Refund due']) > 0)) h += b('refunded', 'Mark refunded');
+  if (['SECURED', 'UNSUCCESSFUL', 'OVERFLOW', 'CANCELLED'].includes(st) && !done && (st === 'OVERFLOW' || Number(r['Refund due']) > 0)) h += b('refunded', 'Mark refunded');
   if ((st === 'OVERFLOW' && !done) || st === 'REJECTED') h += b('accept', 'Accept into slot');
   return `<div class="acts">${h}${b('copymsg', 'Copy message')}</div>`;
 }
@@ -402,7 +403,7 @@ function message(r) {
     REJECTED: `we could not accept your payment proof${r['Reject reason'] ? ' (' + r['Reject reason'] + ')' : ''}. Please upload a new one using the link below.`,
     OVERFLOW: `the slots were already full when your payment arrived. ${sent ? 'Your full refund has been sent.' : 'We will refund your full payment.'}`,
     SECURED: `good news, we got your ticket: ${String(r.Secured || '').replace(/ @.*/, '')}. Please change your ticketing password now.`,
-    UNSUCCESSFUL: 'sorry, we were not able to get a ticket this time. Please change your ticketing password now.', CANCELLED: 'your request has been cancelled.'}[st] || 'here is an update on your request.';
+    UNSUCCESSFUL: 'sorry, we were not able to get a ticket this time. Please change your ticketing password now.', CANCELLED: `your request has been cancelled.${Number(r['Refund due']) > 0 ? ` Your refund of ${money(r['Refund due'])} ${sent ? 'has been sent.' : 'will be processed.'}` : ''}`}[st] || 'here is an update on your request.';
   const refund = ['SECURED', 'UNSUCCESSFUL'].includes(st) && Number(r['Refund due']) > 0 ? ` Your refund of ${money(r['Refund due'])} ${sent ? 'has been sent.' : 'will be processed.'}` : '';
   return `Hi ${r.Name}, ${what}${refund}\n\n${r.Event} (${r.Sale})\nReference: ${r.Reference}\nCheck status: ${link}\n\n- Hanul Services`;
 }
@@ -440,8 +441,8 @@ function totalsTab() {
   const L = (a, v) => `<div class="qline"><span>${a}</span><span>${v}</span></div>`;
   return `<section class="sec"><h2>Totals</h2>${select('fEv', fSale.startsWith('ev:') ? fSale.slice(3) : '', evs)}
   ${L('Payments waiting for your check', money(sum(r => r.Status === 'PAID_REVIEW', 'Total to pay')))}
-  ${L('Verified money received', money(sum(r => ['VERIFIED', 'SECURED', 'UNSUCCESSFUL', 'REFUNDED'].includes(r.Status), 'Total to pay')))}
-  ${L('Refunds still to send', money(sum(r => !r['Refunded at'] && ['SECURED', 'UNSUCCESSFUL'].includes(r.Status), 'Refund due') + sum(r => !r['Refunded at'] && r.Status === 'OVERFLOW', 'Total to pay')))}
+  ${L('Verified money received', money(sum(r => ['VERIFIED', 'SECURED', 'UNSUCCESSFUL', 'REFUNDED'].includes(r.Status) || (r.Status === 'CANCELLED' && Number(r['Refund due']) > 0), 'Total to pay')))}
+  ${L('Refunds still to send', money(sum(r => !r['Refunded at'] && ['SECURED', 'UNSUCCESSFUL', 'CANCELLED'].includes(r.Status), 'Refund due') + sum(r => !r['Refunded at'] && r.Status === 'OVERFLOW', 'Total to pay')))}
   ${L('Refunds sent', money(sum(r => r['Refunded at'], 'Refund due')))}
   <div class="tot"><b>Fees earned</b><span class="estbig">${money(sum(() => true, 'Fee earned'))}</span></div><p class="mini">Fees are counted once you record a result. Bank transfer charges are not included.</p><p>${refresh}</p></section>`;
 }
@@ -475,7 +476,7 @@ document.addEventListener('click', async e => {
   if (op === 'secured') return securedForm(b, r);
   if (op === 'reject') return rejectForm(b, r);
   if (op === 'queue') return act({op, reference: r.Reference, mark: b.dataset.mark});
-  const ask = {verify: 'Did you see the money in your account?', cancel: 'Cancel this request?', unsuccessful: 'Mark as unsuccessful?', refunded: 'Have you already sent the refund?', accept: 'Give this client a slot?'}[op];
+  const ask = {verify: 'Did you see the money in your account?', cancel: 'Cancel this request?', unsuccessful: 'Mark as unsuccessful?', refunded: 'Have you already sent the refund?', accept: 'Give this client a slot?', clientcancel: 'Cancel this paid request? The client gets back the ticket amount and the refundable part of the fee.', orgcancel: 'Sale cancelled by the organizer? The client gets a 100% refund.'}[op];
   if (confirm(ask)) act({op, reference: r.Reference});
 });
 document.addEventListener('change', e => {
