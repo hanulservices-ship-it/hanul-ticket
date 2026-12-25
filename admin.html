@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1h. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1h.gs and index V1h. Rename to admin.html when uploading. -->
+<!-- VERSION: V1i. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1i.gs and index V1i. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -290,10 +290,11 @@ function render() {
     <p style="margin:0 0 14px"><button type="button" class="btn o sm" data-a="addSale" data-i="${i}">+ Add date</button></p>
     <span class="lbl2">Ticket tiers and prices (PHP)</span>${e.tiers.map((t, j) => `<div class="tr"><input type="text" data-sug="tier" data-path="${p}.tiers.${j}.name" value="${esc(t.name)}" placeholder="Tier"><input type="number" data-path="${p}.tiers.${j}.price" value="${esc(t.price)}" placeholder="Price"><button type="button" class="x" data-a="delTier" data-i="${i}" data-j="${j}" aria-label="Remove tier">×</button></div>`).join('')}
     <p style="margin:0 0 14px"><button type="button" class="btn o sm" data-a="addTier" data-i="${i}">+ Add tier</button></p>
+    <p style="margin:0 0 14px"><button type="button" class="btn o sm" data-a="del" data-i="${i}">Remove event</button></p>
     ${more(e.id, 'More options', `${f('How many clients can you take per sale date?', p + '.slots', e.slots, 'number')}${f('Most tickets one client can ask for', p + '.maxQty', e.maxQty, 'number')}${f('Close payments how many hours before the sale?', p + '.cutoffHours', e.cutoffHours, 'number')}
     ${f('Extra note that clients will see', p + '.note', e.note, 'area')}${photo('Event poster', p + '.poster', e.poster)}${photo('Seat plan picture', p + '.seatPlan', e.seatPlan)}
     <div class="mini" style="margin-bottom:10px">Direct link: https://ticketassist.hanulservices.com/?event=${esc(e.id)}</div>
-    <button type="button" class="btn o sm" data-a="dup" data-i="${i}">Duplicate</button> <button type="button" class="btn o sm" data-a="del" data-i="${i}">Delete</button>`)}</div></details>`;
+    <button type="button" class="btn o sm" data-a="dup" data-i="${i}">Duplicate</button>`)}</div></details>`;
   });
   const past = e => e.sales.length && e.sales.every(x => x.at && new Date(x.at + ':00+08:00').getTime() < Date.now() - 86400000);
   h += cards.filter((c, i) => !past(C.events[i])).join('') + `<p><button type="button" class="btn p sm" data-a="addEvent">+ Create an empty event</button></p>`;
@@ -383,7 +384,7 @@ function actions(r) {
   const b = (op, t) => `<button type="button" class="btn ${op === 'verify' || op === 'secured' ? 'p' : 'o'} sm" data-op="${op}" data-ref="${esc(r.Reference)}">${t}</button>`, st = r.Status, done = r['Refunded at'];
   let h = '';
   if (st === 'PAID_REVIEW') h += b('verify', 'Verify payment') + b('reject', 'Reject…');
-  if (st === 'PENDING_PAYMENT') h += b('cancel', 'Cancel');
+  if (st === 'PENDING_PAYMENT' || st === 'REJECTED') h += b('cancel', 'Cancel');
   if (['PAID_REVIEW', 'VERIFIED'].includes(st)) h += b('clientcancel', 'Client cancels') + b('orgcancel', 'Sale cancelled');
   if (['VERIFIED', 'SECURED', 'UNSUCCESSFUL'].includes(st) && !done) h += b('secured', 'Secured…') + b('unsuccessful', 'Unsuccessful');
   if (st === 'SECURED') h += b('revoked', 'Ticket revoked…');
@@ -535,6 +536,15 @@ document.addEventListener('input', e => {
   $$('[data-payby]').forEach(x => { const [i, j] = x.dataset.payby.split('.'); x.textContent = payBy(C.events[i], C.events[i].sales[j]); });
 });
 document.addEventListener('toggle', e => { const mk = e.target.dataset?.more; if (mk) e.target.open ? moreOpen.add(mk) : moreOpen.delete(mk); if (e.target.classList?.contains('evd')) { const ev = C.events[+e.target.dataset.i]; if (ev) e.target.open ? open.add(ev.id) : open.delete(ev.id); } }, true);
+async function removeEvent(i) {
+  const e = C.events[i];
+  if (!confirm('Remove "' + (e.name || 'this event') + '"? It is saved right away, together with your other changes. Requests stay in the sheet.')) return;
+  C.events.splice(i, 1);
+  const back = m => { C.events.splice(i, 0, e); render(); toast('Not removed: ' + m); };
+  const p = problems(); if (p) return back(p);
+  try { if (CFG.SUBMIT_URL) await api({action: 'adminSave', token: TOKEN, config: C}); else localStorage.setItem(DEMO_KEY, JSON.stringify(C)); dirty = false; const y = scrollY; render(); scrollTo(0, y); toast('Event removed'); }
+  catch (x) { back(x.message); }
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i, j = +b.dataset.j, ev = C.events[i];
   if (a === 'signout') return signOut();
@@ -542,7 +552,7 @@ document.addEventListener('click', e => {
   if (a === 'fill') { readMsg = fillFrom(pasted); if (readMsg.startsWith('Filled')) pasted = ''; const y0 = scrollY; render(); scrollTo(0, y0); return; }
   if (a === 'addEvent') { const n = blankEvent(); C.events.unshift(n); open.add(n.id); }
   if (a === 'dup') { const n = JSON.parse(JSON.stringify(ev)); n.id = newId('ev'); n.name += ' (copy)'; n.state = 'closed'; delete n.open; n.sales.forEach(s => s.id = newId('s')); C.events.splice(i + 1, 0, n); open.add(n.id); }
-  if (a === 'del') { if (!confirm('Delete this event? Requests already in the sheet are kept.')) return; C.events.splice(i, 1); }
+  if (a === 'del') return removeEvent(i);
   if (a === 'addSale') ev.sales.push({id: newId('s'), label: '', at: '', requirement: ''});
   if (a === 'delSale') ev.sales.splice(j, 1);
   if (a === 'addTier') ev.tiers.push({id: newId('t'), name: '', price: ''});
