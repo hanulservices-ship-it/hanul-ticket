@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1f. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1f.gs and index V1f. Rename to admin.html when uploading. -->
+<!-- VERSION: V1h. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1h.gs and index V1h. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -285,6 +285,7 @@ function render() {
     return `<details class="evd" data-i="${i}"${open.has(e.id) ? ' open' : ''}><summary>${esc(e.name || 'New event')} ${stateOf(e) === 'open' ? '' : '(' + ({soon: 'opens soon', closed: 'draft', cancelled: 'cancelled'}[stateOf(e)]) + ')'}</summary><div class="in">
     <div class="f"><label class="lbl2">Status</label><select data-path="${p}.state">${[['closed', 'Draft: hidden'], ['soon', 'Opens soon: preview only'], ['open', 'Open: accepting requests'], ['cancelled', 'Cancelled: no payments']].map(([v, t]) => `<option value="${v}"${stateOf(e) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     ${f('Event name', p + '.name', e.name)}${f('Venue', p + '.venue', e.venue, 'text', '', 'venue')}${f('Show date and time (PHT)', p + '.showAt', e.showAt, 'datetime-local')}${f('Ticketing website', p + '.website', e.website, 'text', '', 'site')}
+    <div class="f"><label class="lbl2">Ticket type</label><select data-path="${p}.ticketType"><option value="eticket"${e.ticketType === 'physical' ? '' : ' selected'}>E-ticket</option><option value="physical"${e.ticketType === 'physical' ? ' selected' : ''}>Physical ticket (clients see a claiming notice)</option></select></div>
     <span class="lbl2">Ticketing dates</span>${e.sales.map((s, j) => `<div class="box">${f('Label', `${p}.sales.${j}.label`, s.label, 'text', '', 'sale')}${f('Sale opens (PHT)', `${p}.sales.${j}.at`, s.at, 'datetime-local')}<div class="mini" data-payby="${i}.${j}">${payBy(e, s)}</div>${f('What the client account needs (optional)', `${p}.sales.${j}.requirement`, s.requirement)}<div class="mini">Slots taken: ${counts[e.id + '|' + s.id] || 0}</div>${e.sales.length > 1 ? `<button type="button" class="btn o sm" data-a="delSale" data-i="${i}" data-j="${j}">Remove date</button>` : ''}</div>`).join('')}
     <p style="margin:0 0 14px"><button type="button" class="btn o sm" data-a="addSale" data-i="${i}">+ Add date</button></p>
     <span class="lbl2">Ticket tiers and prices (PHP)</span>${e.tiers.map((t, j) => `<div class="tr"><input type="text" data-sug="tier" data-path="${p}.tiers.${j}.name" value="${esc(t.name)}" placeholder="Tier"><input type="number" data-path="${p}.tiers.${j}.price" value="${esc(t.price)}" placeholder="Price"><button type="button" class="x" data-a="delTier" data-i="${i}" data-j="${j}" aria-label="Remove tier">×</button></div>`).join('')}
@@ -317,7 +318,8 @@ Read the ticket selling information I give you (pasted text and/or an attached p
   "name": "event name",
   "venue": "venue name",
   "showAt": "YYYY-MM-DDTHH:MM",
-  "website": "ticketing website domain, e.g. smtickets.com",
+  "website": "ticketing website domain, e.g. ticketmaster.ph",
+  "ticketType": "eticket or physical",
   "maxQty": 4,
   "sales": [{"label": "General Sale", "at": "YYYY-MM-DDTHH:MM", "requirement": ""}],
   "tiers": [{"name": "VIP", "price": 12500}],
@@ -350,13 +352,14 @@ function parseAnswer(t) {
 }
 const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n || 120) : '';
 const dt = v => { const m = str(v).match(/^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d)/); return m && !isNaN(new Date(m[1] + 'T' + m[2] + ':00+08:00').getTime()) ? m[1] + 'T' + m[2] : ''; };
-const blankEvent = () => ({id: newId('ev'), name: '', venue: '', showAt: '', website: 'smtickets.com', state: 'closed', slots: 2, maxQty: 4, cutoffHours: 2, poster: '', seatPlan: '', note: '', sales: [{id: newId('s'), label: 'General Sale', at: '', requirement: ''}], tiers: []});
+const blankEvent = () => ({id: newId('ev'), name: '', venue: '', showAt: '', website: 'ticketmaster.ph', ticketType: 'eticket', state: 'closed', slots: 2, maxQty: 4, cutoffHours: 2, poster: '', seatPlan: '', note: '', sales: [{id: newId('s'), label: 'General Sale', at: '', requirement: ''}], tiers: []});
 function fillFrom(text) {
   const d = parseAnswer(text);
   if (!d || !(str(d.name) || Array.isArray(d.sales) || Array.isArray(d.tiers))) return 'I could not read that. Paste the whole answer, including the { and } brackets.';
   let ev = C.events.find(e => e.id === target); const isNew = !ev; if (isNew) ev = blankEvent();
   [['name', 120], ['venue', 120], ['website', 100], ['note', 400]].forEach(([k, n]) => { const v = str(d[k], n); if (v) ev[k] = v; });
   if (dt(d.showAt)) ev.showAt = dt(d.showAt);
+  if (['eticket', 'physical'].includes(d.ticketType)) ev.ticketType = d.ticketType;
   const q = Math.floor(Number(d.maxQty)); if (q >= 1 && q <= 20) ev.maxQty = q;
   const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const sales = (Array.isArray(d.sales) ? d.sales : []).slice(0, 6).map(s => ({label: str(s && s.label, 60), at: dt(s && s.at), requirement: str(s && s.requirement, 120)})).filter(s => s.label || s.at);
@@ -383,19 +386,23 @@ function actions(r) {
   if (st === 'PENDING_PAYMENT') h += b('cancel', 'Cancel');
   if (['PAID_REVIEW', 'VERIFIED'].includes(st)) h += b('clientcancel', 'Client cancels') + b('orgcancel', 'Sale cancelled');
   if (['VERIFIED', 'SECURED', 'UNSUCCESSFUL'].includes(st) && !done) h += b('secured', 'Secured…') + b('unsuccessful', 'Unsuccessful');
-  if (['SECURED', 'UNSUCCESSFUL', 'OVERFLOW', 'CANCELLED'].includes(st) && !done && (st === 'OVERFLOW' || Number(r['Refund due']) > 0)) h += b('refunded', 'Mark refunded');
+  if (st === 'SECURED') h += b('revoked', 'Ticket revoked…');
+  if (st === 'CANCELLED' && (done || !(Number(r['Refund due']) > 0))) h += b('delete', 'Delete');
+  if (['SECURED', 'UNSUCCESSFUL', 'OVERFLOW', 'CANCELLED', 'REVOKED'].includes(st) && !done && (st === 'OVERFLOW' || Number(r['Refund due']) > 0)) h += b('refunded', 'Mark refunded');
   if ((st === 'OVERFLOW' && !done) || st === 'REJECTED') h += b('accept', 'Accept into slot');
   return `<div class="acts">${h}${b('copymsg', 'Copy message')}</div>`;
 }
 const files = (label, v) => String(v || '').split('\n').filter(u => /^https:/.test(u)).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${label} ${i + 1}</a>`).join(' · ');
-const card = r => `<div class="box rq" data-q="${esc([r.Name, r.Reference, r.Email, r.Mobile, r.Event].join(' ').toLowerCase())}"><div class="hd"><b>${esc(r.Name)}</b><span class="tag">${esc(String(r.Status).replace(/_/g, ' '))}</span></div>
+const needs = r => r.Status === 'PAID_REVIEW' || (!r['Refunded at'] && (r.Status === 'OVERFLOW' || (Number(r['Refund due']) > 0 && ['SECURED', 'UNSUCCESSFUL', 'CANCELLED', 'REVOKED'].includes(r.Status)))) || (r.Status === 'VERIFIED' && new Date(String(r.SaleAt).slice(0, 16) + ':00+08:00').getTime() < Date.now());
+const card = r => `<div class="box rq"${needs(r) ? ' data-need' : ''} data-q="${esc([r.Name, r.Reference, r.Email, r.Mobile, r.Event].join(' ').toLowerCase())}"><div class="hd"><b>${esc(r.Name)}</b><span class="tag">${esc(String(r.Status).replace(/_/g, ' '))}</span></div>
   <div>${esc(r.Reference)} · ${esc(r.Event)} · ${esc(r.Sale)}</div><div>${esc(r.Email)} · ${esc(r.Mobile)}</div>
   <div class="pre" style="white-space:pre-line;margin:6px 0">${esc(r.Preferences)}</div><div>If unavailable: ${esc(r.Fallback)}</div>
   <div><b>Total ${money(r['Total to pay'])}</b>${r['Payment method'] ? ' · ' + esc(r['Payment method']) : ''}</div>
   ${r.Secured ? `<div>Secured: ${esc(r.Secured)}</div>` : ''}${Number(r['Refund due']) ? `<div>Refund due ${money(r['Refund due'])}${r['Refunded at'] ? ' · sent ' + esc(r['Refunded at'].replace('T', ' ')) : ''}</div>` : ''}
-  <div>Refund to: ${esc(r['Refund method'])} ${esc(r['Refund details'])} ${files('QR', r['Refund file'])}</div>${r['Payment proof'] ? `<div>${files('Proof', r['Payment proof'])}</div>` : ''}${r['Reject reason'] ? `<div>Rejected: ${esc(r['Reject reason'])}</div>` : ''}${r.Notes ? `<div>Notes: ${esc(r.Notes)}</div>` : ''}${actions(r)}</div>`;
+  ${Number(r['Sent before']) ? `<div>Sent earlier: ${money(r['Sent before'])}</div>` : ''}${r['Refund method'] || r['Refund details'] || r['Refund file'] ? `<div>Refund to: ${esc(r['Refund method'])} ${esc(r['Refund details'])} ${files('QR', r['Refund file'])}</div>` : ''}${r['Payment proof'] ? `<div>${files('Proof', r['Payment proof'])}</div>` : ''}${r['Reject reason'] ? `<div>Rejected: ${esc(r['Reject reason'])}</div>` : ''}${r.Notes ? `<div>Notes: ${esc(r.Notes)}</div>` : ''}${actions(r)}</div>`;
 let qText = '';
-function applySearch() { const q = qText.trim().toLowerCase(); $$('.rq[data-q]').forEach(x => x.hidden = !!q && !x.dataset.q.includes(q)); }
+let view = 'need';   // 'need' or 'all'; a search always looks through everything
+function applySearch() { const q = qText.trim().toLowerCase(); $$('.rq[data-q]').forEach(x => x.hidden = q ? !x.dataset.q.includes(q) : view === 'need' && !x.hasAttribute('data-need')); const n = $('#none'); if (n) n.hidden = $$('.rq[data-q]').some(x => !x.hidden); }
 function message(r) {
   const link = 'https://ticketassist.hanulservices.com/?ref=' + encodeURIComponent(r.Reference), st = r.Status, sent = r['Refunded at'];
   const what = {PENDING_PAYMENT: `we received your request. Please pay ${money(r['Total to pay'])} before the deadline. Your slot is reserved only after you pay.`,
@@ -403,14 +410,13 @@ function message(r) {
     REJECTED: `we could not accept your payment proof${r['Reject reason'] ? ' (' + r['Reject reason'] + ')' : ''}. Please upload a new one using the link below.`,
     OVERFLOW: `the slots were already full when your payment arrived. ${sent ? 'Your full refund has been sent.' : 'We will refund your full payment.'}`,
     SECURED: `good news, we got your ticket: ${String(r.Secured || '').replace(/ @.*/, '')}. Please change your ticketing password now.`,
-    UNSUCCESSFUL: 'sorry, we were not able to get a ticket this time. Please change your ticketing password now.', CANCELLED: `your request has been cancelled.${Number(r['Refund due']) > 0 ? ` Your refund of ${money(r['Refund due'])} ${sent ? 'has been sent.' : 'will be processed.'}` : ''}`}[st] || 'here is an update on your request.';
+    UNSUCCESSFUL: 'sorry, we were not able to get a ticket this time. Please change your ticketing password now.', REVOKED: `sorry, the ticketing website cancelled your ticket.${Number(r['Refund due']) > 0 ? ` Your refund of ${money(r['Refund due'])} ${sent ? 'has been sent.' : 'will be processed.'}` : ''}`, CANCELLED: `your request has been cancelled.${Number(r['Refund due']) > 0 ? ` Your refund of ${money(r['Refund due'])} ${sent ? 'has been sent.' : 'will be processed.'}` : ''}`}[st] || 'here is an update on your request.';
   const refund = ['SECURED', 'UNSUCCESSFUL'].includes(st) && Number(r['Refund due']) > 0 ? ` Your refund of ${money(r['Refund due'])} ${sent ? 'has been sent.' : 'will be processed.'}` : '';
   return `Hi ${r.Name}, ${what}${refund}\n\n${r.Event} (${r.Sale})\nReference: ${r.Reference}\nCheck status: ${link}\n\n- Hanul Services`;
 }
 function requestsTab() {
-  const st = [['', 'All statuses'], ...['PAID_REVIEW', 'PENDING_PAYMENT', 'VERIFIED', 'SECURED', 'UNSUCCESSFUL', 'OVERFLOW', 'REJECTED', 'CANCELLED'].map(x => [x, x.replace(/_/g, ' ')])];
-  const list = REQ.filter(r => !fStatus || r.Status === fStatus);
-  return `<section class="sec"><h2>Requests (${list.length})</h2>${select('fStatus', fStatus, st)}<input type="search" id="q" value="${esc(qText)}" placeholder="Search name, email or reference" aria-label="Search requests"><p style="margin-top:10px">${refresh}</p>${list.map(card).join('') || '<p class="pmsg">No requests.</p>'}</section>`;
+  const chip = (v, t) => `<button type="button" class="btn ${view === v ? 'p' : 'o'} sm" data-view="${v}" aria-pressed="${view === v}">${t}</button>`;
+  return `<section class="sec"><h2>Requests</h2><div class="acts" style="margin-bottom:10px">${chip('need', `Needs action (${REQ.filter(needs).length})`)}${chip('all', `All (${REQ.length})`)}</div><input type="search" id="q" value="${esc(qText)}" placeholder="Search name, email or reference" aria-label="Search requests"><p style="margin-top:10px">${refresh}</p>${REQ.map(card).join('')}<p class="pmsg" id="none" hidden>Nothing here.</p></section>`;
 }
 function countdown(at) { const ms = new Date(at.slice(0, 16) + ':00+08:00').getTime() - Date.now(); if (!(ms > 0)) return ms > -7200000 ? 'now: sale is open' : 'sale has passed'; const t = Math.floor(ms / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60); return (d ? d + 'd ' : '') + h + 'h ' + m + 'm ' + t % 60 + 's'; }
 setInterval(() => { const x = $('#saleCd'); if (x) x.textContent = countdown(x.dataset.at); }, 1000);
@@ -419,6 +425,12 @@ function rejectForm(btn, r) {
   box.insertAdjacentHTML('beforeend', `<div class="sf note"><label class="lbl2">Why? The client will see this.</label><select class="rs1">${['Amount does not match the total', 'Screenshot is unclear or incomplete', 'Payment not received in our account', 'Other'].map(x => `<option value="${x}">${x}</option>`).join('')}</select><input type="text" class="rs2" placeholder="Extra detail (needed for Other)" style="margin-top:8px"><div class="acts"><button type="button" class="btn p sm sv">Reject payment</button></div></div>`);
   const f = box.querySelector('.sf');
   f.querySelector('.sv').onclick = () => { const a = f.querySelector('.rs1').value, x = f.querySelector('.rs2').value.trim(); if (a === 'Other' && !x) return toast('Type the reason.'); act({op: 'reject', reference: r.Reference, reason: a === 'Other' ? x : a + (x ? ': ' + x : '')}); };
+}
+function revokedForm(btn, r) {
+  const box = btn.closest('.box'), max = Math.round((r['Total to pay'] - (r['Fee earned'] || 0) - (r['Refund due'] || 0)) * 100) / 100; box.querySelector('.sf')?.remove();
+  box.insertAdjacentHTML('beforeend', `<div class="sf note"><label class="lbl2">How much ticket money did the site return to you? (0 to ${money(max)})</label><input type="number" class="rv1" min="0" max="${max}" inputmode="decimal"><div class="acts"><button type="button" class="btn p sm sv">Save</button></div></div>`);
+  const f = box.querySelector('.sf');
+  f.querySelector('.sv').onclick = () => { const v = f.querySelector('.rv1').value; if (v === '') return toast('Type the amount, even if it is 0.'); if (confirm('Mark this ticket as revoked?')) act({op: 'revoked', reference: r.Reference, returned: v}); };
 }
 function dayTab() {
   const sales = saleOptions(); if (!sales.length) return `<section class="sec"><p class="pmsg">No requests yet.</p>${refresh}</section>`;
@@ -431,8 +443,9 @@ function dayTab() {
     return `<div class="box rq"><div class="hd"><b>Client ${i + 1}: ${esc(r.Name)}</b><span class="tag">${esc(r.Status.replace(/_/g, ' '))}</span></div>${r.Status === 'PAID_REVIEW' ? '<div class="flag med">Payment not verified yet</div>' : ''}
     <div style="white-space:pre-line;font-size:16px;font-weight:600;margin:6px 0">${esc(r.Preferences)}</div><div>If unavailable: ${esc(r.Fallback)}</div>${r.Notes ? `<div>Notes: ${esc(r.Notes)}</div>` : ''}
     <div>OTP: <b>${esc(r['OTP contact'])}</b></div>
+    <div class="acts"><button type="button" class="btn o sm" data-otp="${esc(r.Reference)}">Copy OTP message</button></div>
     <div class="acts">${['Queuing', 'Done'].map(m => `<button type="button" class="btn ${r.Queue === m ? 'p' : 'o'} sm" data-op="queue" data-mark="${r.Queue === m ? '' : m}" data-ref="${esc(r.Reference)}" aria-pressed="${r.Queue === m}">${r.Queue === m ? '✓ ' : ''}${m}</button>`).join('')}</div>
-    ${l ? `<div class="note">Login: <b>${esc(l.login)}</b> <button type="button" class="btn o sm" data-copy="${r.Reference}|login">Copy</button><br>Password: <b>${esc(l.password)}</b> <button type="button" class="btn o sm" data-copy="${r.Reference}|password">Copy</button></div>` : `<div class="acts"><button type="button" class="btn p sm" data-login="${esc(r.Reference)}">Show login</button></div>`}${actions(r)}</div>`; }).join('') || '<p class="pmsg">No paid clients for this date.</p>'}</section>`;
+    ${l ? `<div class="note">Login: <b>${esc(l.login)}</b> <button type="button" class="btn o sm" data-copy="${r.Reference}|login">Copy login</button><br>Password: <b>${esc(l.password)}</b> <button type="button" class="btn o sm" data-copy="${r.Reference}|password">Copy password</button></div>` : `<div class="acts"><button type="button" class="btn p sm" data-login="${esc(r.Reference)}">Show login</button></div>`}${actions(r)}</div>`; }).join('') || '<p class="pmsg">No paid clients for this date.</p>'}</section>`;
 }
 function totalsTab() {
   const evs = [['', 'All events'], ...new Map(REQ.map(r => [r.EventId, r.Event])).entries()];
@@ -441,9 +454,9 @@ function totalsTab() {
   const L = (a, v) => `<div class="qline"><span>${a}</span><span>${v}</span></div>`;
   return `<section class="sec"><h2>Totals</h2>${select('fEv', fSale.startsWith('ev:') ? fSale.slice(3) : '', evs)}
   ${L('Payments waiting for your check', money(sum(r => r.Status === 'PAID_REVIEW', 'Total to pay')))}
-  ${L('Verified money received', money(sum(r => ['VERIFIED', 'SECURED', 'UNSUCCESSFUL', 'REFUNDED'].includes(r.Status) || (r.Status === 'CANCELLED' && Number(r['Refund due']) > 0), 'Total to pay')))}
-  ${L('Refunds still to send', money(sum(r => !r['Refunded at'] && ['SECURED', 'UNSUCCESSFUL', 'CANCELLED'].includes(r.Status), 'Refund due') + sum(r => !r['Refunded at'] && r.Status === 'OVERFLOW', 'Total to pay')))}
-  ${L('Refunds sent', money(sum(r => r['Refunded at'], 'Refund due')))}
+  ${L('Verified money received', money(sum(r => ['VERIFIED', 'SECURED', 'UNSUCCESSFUL', 'REFUNDED', 'REVOKED'].includes(r.Status) || (r.Status === 'CANCELLED' && Number(r['Refund due']) > 0), 'Total to pay')))}
+  ${L('Refunds still to send', money(sum(r => !r['Refunded at'] && ['SECURED', 'UNSUCCESSFUL', 'CANCELLED', 'REVOKED'].includes(r.Status), 'Refund due') + sum(r => !r['Refunded at'] && r.Status === 'OVERFLOW', 'Total to pay')))}
+  ${L('Refunds sent', money(sum(r => r['Refunded at'], 'Refund due') + sum(() => true, 'Sent before')))}
   <div class="tot"><b>Fees earned</b><span class="estbig">${money(sum(() => true, 'Fee earned'))}</span></div><p class="mini">Fees are counted once you record a result. Bank transfer charges are not included.</p><p>${refresh}</p></section>`;
 }
 async function loadReq() { try { REQ = (await api({action: 'adminList', token: TOKEN})).requests; } catch (e) { toast(e.message); REQ = REQ || []; } render(); }
@@ -467,16 +480,21 @@ async function act(body) {
 let busyAct = false;
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; if (tab !== 'events') { fSale = ''; render(); if (CFG.SUBMIT_URL) await loadReq(); } else render(); return; }
-  const b = e.target.closest('[data-op],[data-login],[data-copy],[data-r]'); if (!b) return;
+  const b = e.target.closest('[data-op],[data-login],[data-copy],[data-r],[data-otp],[data-view]'); if (!b) return;
+  if (b.dataset.view) { view = b.dataset.view; render(); return; }
+  if (b.dataset.otp) { const c = REQ.find(x => x.Reference === b.dataset.otp), ev = C.events.find(x => x.id === c.EventId);
+    const m = `Hi ${c.Name}! This is Hanul Services. We are logging in to your ${ev && ev.website || 'ticketing'} account now. Please send the code you just received for that account. Do not send any bank or e-wallet OTP. Thank you!`;
+    (navigator.clipboard ? navigator.clipboard.writeText(m) : Promise.reject()).then(() => toast('OTP message copied'), () => prompt('Copy this message:', m)); return; }
   if (b.dataset.r) return loadReq();
   if (b.dataset.copy) { const [ref, k] = b.dataset.copy.split('|'); navigator.clipboard?.writeText(logins[ref][k]).then(() => toast('Copied')); return; }
   if (b.dataset.login) { try { logins[b.dataset.login] = await api({action: 'adminLogin', token: TOKEN, reference: b.dataset.login}); render(); } catch (x) { toast(x.message); } return; }
   const r = REQ.find(x => x.Reference === b.dataset.ref), op = b.dataset.op;
   if (op === 'copymsg') { const t = message(r); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Message copied. Paste it in Viber.'), () => prompt('Copy this message:', t)); return; }
   if (op === 'secured') return securedForm(b, r);
+  if (op === 'revoked') return revokedForm(b, r);
   if (op === 'reject') return rejectForm(b, r);
   if (op === 'queue') return act({op, reference: r.Reference, mark: b.dataset.mark});
-  const ask = {verify: 'Did you see the money in your account?', cancel: 'Cancel this request?', unsuccessful: 'Mark as unsuccessful?', refunded: 'Have you already sent the refund?', accept: 'Give this client a slot?', clientcancel: 'Cancel this paid request? The client gets back the ticket amount and the refundable part of the fee.', orgcancel: 'Sale cancelled by the organizer? The client gets a 100% refund.'}[op];
+  const ask = {verify: 'Did you see the money in your account?', cancel: 'Cancel this request?', unsuccessful: 'Mark as unsuccessful?', refunded: 'Have you already sent the refund?', accept: 'Give this client a slot?', clientcancel: 'Cancel this paid request? The client gets back the ticket amount and the refundable part of the fee.', orgcancel: 'Sale cancelled by the organizer? The client gets a 100% refund.', delete: 'Delete this request and its images for good?'}[op];
   if (confirm(ask)) act({op, reference: r.Reference});
 });
 document.addEventListener('change', e => {
