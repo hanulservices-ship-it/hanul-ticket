@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1j. Ticketing Assistance wizard. Pairs with TicketReceiver_V1j.gs and admin V1j. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1k. Ticketing Assistance wizard. Pairs with TicketReceiver_V1j.gs and admin V1j. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Event Ticketing Assistance | Hanul Services</title>
@@ -140,6 +140,13 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:70}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px;animation:beat 1.8s infinite}@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.livedot{animation:none}}
 .opt small{text-align:justify;text-justify:inter-word}details.ad>summary{padding:6px 0}.adrow{border-bottom:1px solid var(--line,#e5e7eb)}.adq{display:flex;align-items:center;gap:10px;margin:0 0 8px 30px}.adq label{font-size:12.5px;margin:0;flex:1}.adq input{width:84px}
 .dlg{position:fixed;inset:0;background:rgba(28,28,28,.45);display:grid;place-items:center;z-index:75;padding:14px}.dlg .dmsg{margin:0 0 16px;font-size:15px;line-height:1.5;text-align:left}.dlg .dbtns{display:flex;gap:10px;justify-content:flex-end}.dlg textarea{width:100%;font:inherit;font-size:14px;margin-bottom:12px}
+/* The footer stays at the very bottom, even on short pages. */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body>header{flex:none}
+body>.wrap{width:100%;flex:1 0 auto}
+body>.wrap:has(~ .foot){padding-bottom:0}
+.foot{width:100%;max-width:1060px;margin:24px auto 0;padding:0 16px 16px;color:#8a8b8d;font-size:11px;line-height:1.6}
+@media(max-width:899px){body:has(#quote:not([hidden])) .foot{padding-bottom:110px}}
 
 .how{background:var(--pale);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;text-align:left}.how ol{margin:6px 0 0;padding-left:18px}.how li{margin-top:4px}.tch{margin:16px 0 4px;font-size:15px}.tc{font-size:13px;line-height:1.55;text-align:left}.tc h4{margin:14px 0 4px;font-size:13.5px;color:var(--blue)}.tc ul{margin:0;padding-left:18px}.tc li{margin-bottom:4px}input[readonly]#otpId{background:var(--pale)}
 .pref .row{grid-template-columns:minmax(0,1fr) 108px!important}.pref .row.m{grid-template-columns:minmax(0,1fr) 84px 104px!important}.pref .pk input{padding-left:12px;padding-right:38px}.pref .pk .cbb{right:6px}
@@ -182,8 +189,8 @@ img.pic{display:block;max-width:100%;border-radius:12px;margin:10px auto 0;borde
     <div class="qb" id="qbody"></div>
   </aside>
 </div></div></div>
-<section style="max-width:1060px;margin:24px auto 110px;padding:0 16px;color:#8a8b8d;font-size:11px;line-height:1.6">
-<p>Hanul Services provides manual queuing assistance. We are not the event organizer or the ticketing website, and a request does not guarantee a ticket. <a href="https://www.hanulservices.com" style="color:#8a8b8d">www.hanulservices.com</a></p></section>
+<footer class="foot">
+<p>Hanul Services provides manual queuing assistance. We are not the event organizer or the ticketing website, and a request does not guarantee a ticket. <a href="https://www.hanulservices.com" style="color:#8a8b8d">www.hanulservices.com</a></p></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="rvw"><div class="modal rv"><h3>Review your request</h3><div id="rvBody"></div><div class="rvbtns"><button type="button" class="btn o" id="rvBack">Go Back</button><button type="button" class="btn p" id="rvOk">Confirm &amp; Submit ›</button></div></div></div>
 <div id="ovl"><div class="modal"><div class="prog"><div class="pt" id="pt">Submitting…</div><div class="bar"><i id="pbar"></i></div></div></div></div>
@@ -621,7 +628,7 @@ $('#rvOk').onclick = () => { $('#rvw').style.display = 'none'; send(); };
 async function send() {
   if (busy) return;
   const e = ev(), s = sale(), payNow = D.payNow === 'now';
-  const body = {action: 'submit', v: 'V1j', otp: D.otpApp + ': ' + D.otpId.trim(), requestId: D.rid, eventId: e.id, saleId: s.id, prefs: prefList(), fallback: D.fallback === 'yes', name: D.name.trim(), email: D.email.trim(), mobile: D.mobile.trim(), login: D.login.trim(), password: D.password,
+  const body = {action: 'submit', v: 'V1k', otp: D.otpApp + ': ' + D.otpId.trim(), requestId: D.rid, eventId: e.id, saleId: s.id, prefs: prefList(), fallback: D.fallback === 'yes', name: D.name.trim(), email: D.email.trim(), mobile: D.mobile.trim(), login: D.login.trim(), password: D.password,
     agreed: true, payNow, method: D.method, proof: payNow ? D.proof : [], refundMethod: payNow ? D.refundMethod : '', refundText: payNow ? D.refundText.trim() : '', refundFiles: payNow ? D.refundFiles : [], notes: D.notes.trim(), hp: $('#hp').value, openMs: Date.now() - T0};
   try { const r = await withOverlay('Sending to the Hanul team…', () => api(body)); done(r, deadline(e, s)); }
   catch (x) { if (x.code === 'full' || x.code === 'closed') { HOLD = null; await load(); go(1); } $('#formErr').textContent = x.message; }
