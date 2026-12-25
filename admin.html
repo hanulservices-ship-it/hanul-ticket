@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1i. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1i.gs and index V1i. Rename to admin.html when uploading. -->
+<!-- VERSION: V1j. Admin page: events, requests, sale day, totals. Pairs with TicketReceiver_V1j.gs and index V1j. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -133,6 +133,8 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:70}
 .rs.r,.livetag{text-align:right}.tl li{text-align:left}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px;animation:beat 1.8s infinite}@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.livedot{animation:none}}
 .opt small{text-align:justify;text-justify:inter-word}details.ad>summary{padding:6px 0}.adrow{border-bottom:1px solid var(--line,#e5e7eb)}.adq{display:flex;align-items:center;gap:10px;margin:0 0 8px 30px}.adq label{font-size:12.5px;margin:0;flex:1}.adq input{width:84px}
+.dlg{position:fixed;inset:0;background:rgba(28,28,28,.45);display:grid;place-items:center;z-index:75;padding:14px}.dlg .dmsg{margin:0 0 16px;font-size:15px;line-height:1.5;text-align:left}.dlg .dbtns{display:flex;gap:10px;justify-content:flex-end}.dlg textarea{width:100%;font:inherit;font-size:14px;margin-bottom:12px}
+
 .shot{display:block;max-width:100%;max-height:180px;border-radius:12px;margin-bottom:8px}#q,#code{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;min-width:0}#code::placeholder{letter-spacing:normal}#code{letter-spacing:6px;text-align:center;font-weight:600}
 .f{min-width:0}.steps{margin:0 0 12px;padding-left:20px;font-size:14px;text-align:left}textarea#paste{min-height:96px}details.more{margin-top:6px}.box .mini{margin-bottom:8px}.tr .cb input{padding-right:42px}
 .pk input{cursor:pointer;text-overflow:ellipsis}.prow.on{background:var(--pale);font-weight:600}
@@ -218,6 +220,25 @@ function dressInput(inp) {
   pl.addEventListener('click', e => { const b = e.target.closest('.prow'); if (!b) return; inp.value = b.textContent; pl.hidden = true; inp.dispatchEvent(new Event('input', {bubbles: true})); });
 }
 new MutationObserver(() => $$('input[data-sug]').forEach(dressInput)).observe(document.documentElement, {childList: true, subtree: true});
+
+/* In-page dialogs, so the browser's own pop-ups never show. */
+function dialogBox(html) {
+  const d = document.createElement('div'); d.className = 'dlg';
+  d.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(d); return d;
+}
+function uiConfirm(message, yes) {
+  return new Promise(done => {
+    const d = dialogBox(`<p class="dmsg"></p><div class="dbtns"><button type="button" class="btn o no">Go Back</button><button type="button" class="btn p yes"></button></div>`);
+    d.querySelector('.dmsg').textContent = message; d.querySelector('.yes').textContent = yes || 'Yes';
+    const end = v => { d.remove(); done(v); };
+    d.querySelector('.yes').onclick = () => end(true); d.querySelector('.no').onclick = () => end(false); d.querySelector('.no').focus();
+  });
+}
+function uiCopy(text) {
+  const d = dialogBox(`<p class="dmsg">Press and hold the text to copy it.</p><textarea readonly rows="7"></textarea><div class="dbtns"><button type="button" class="btn p no">Close</button></div>`);
+  d.querySelector('textarea').value = text; d.querySelector('textarea').select(); d.querySelector('.no').onclick = () => d.remove();
+}
 let C = null, TOKEN = '', counts = {}, dirty = false, tab = 'events', REQ = null, fStatus = '', fSale = '';
 const logins = {};
 const money = n => '₱' + Number(n || 0).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -259,15 +280,33 @@ function login() {
   $('#code').oninput = e => { if (/^\d{6}$/.test(e.target.value)) go(); };
 }
 async function signOut() {
-  if (dirty && !confirm('You have unsaved changes. Sign out anyway?')) return;
+  if (dirty && !await uiConfirm('You have unsaved changes. Sign out anyway?', 'Sign Out')) return;
+  dropDraft();
   try { await api({action: 'adminSignOut', token: TOKEN}); } catch (e) {}
   TOKEN = ''; C = null; REQ = null; dirty = false; tab = 'events'; try { localStorage.removeItem('hanul_admin'); } catch (e) {} login();
 }
+const DRAFT_KEY = 'hanul_admin_draft', FLASH_KEY = 'hanul_admin_flash';
+let BASE_CONFIG = '', flash = null;
+function dropDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+function reloadWith(msg) {
+  dropDraft();
+  try { sessionStorage.setItem(FLASH_KEY, JSON.stringify({msg, tab, view, fSale, open: [...open]})); } catch (e) {}
+  location.reload();
+}
 async function load() {
+  try { flash = JSON.parse(sessionStorage.getItem(FLASH_KEY) || 'null'); sessionStorage.removeItem(FLASH_KEY); } catch (e) {}
   if (CFG.SUBMIT_URL) { const r = await api({action: 'adminGet', token: TOKEN}); C = r.config; counts = r.counts; }
   else { try { C = JSON.parse(localStorage.getItem(DEMO_KEY) || 'null'); } catch (e) {} C = C || {settings: DEF_SETTINGS, events: [sampleEvent()]}; }
   C.settings = Object.assign(JSON.parse(JSON.stringify(DEF_SETTINGS)), C.settings); C.events = C.events || [];
+  BASE_CONFIG = JSON.stringify(C);
+  let draft; try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) {}
+  const restored = draft && draft.base === BASE_CONFIG;
+  if (restored) { C = draft.c; dirty = true; } else if (draft) dropDraft();
+  if (flash) { tab = flash.tab; view = flash.view; fSale = flash.fSale; flash.open.forEach(x => open.add(x)); }
   $('#bar').hidden = false; render();
+  if (flash && tab !== 'events' && CFG.SUBMIT_URL) await loadReq();
+  if (flash) toast(flash.msg); else if (restored) toast('Unsaved changes restored. Tap Save changes.');
+  flash = null;
 }
 const open = new Set();
 const TABS = [['events', 'Events'], ['requests', 'Requests'], ['day', 'Sale day'], ['totals', 'Totals']];
@@ -431,7 +470,7 @@ function revokedForm(btn, r) {
   const box = btn.closest('.box'), max = Math.round((r['Total to pay'] - (r['Fee earned'] || 0) - (r['Refund due'] || 0)) * 100) / 100; box.querySelector('.sf')?.remove();
   box.insertAdjacentHTML('beforeend', `<div class="sf note"><label class="lbl2">How much ticket money did the site return to you? (0 to ${money(max)})</label><input type="number" class="rv1" min="0" max="${max}" inputmode="decimal"><div class="acts"><button type="button" class="btn p sm sv">Save</button></div></div>`);
   const f = box.querySelector('.sf');
-  f.querySelector('.sv').onclick = () => { const v = f.querySelector('.rv1').value; if (v === '') return toast('Type the amount, even if it is 0.'); if (confirm('Mark this ticket as revoked?')) act({op: 'revoked', reference: r.Reference, returned: v}); };
+  f.querySelector('.sv').onclick = () => { const v = f.querySelector('.rv1').value; if (v === '') return toast('Type the amount, even if it is 0.'); uiConfirm('Mark this ticket as revoked?', 'Mark Revoked').then(ok => ok && act({op: 'revoked', reference: r.Reference, returned: v}, 'Saved')); };
 }
 function dayTab() {
   const sales = saleOptions(); if (!sales.length) return `<section class="sec"><p class="pmsg">No requests yet.</p>${refresh}</section>`;
@@ -471,11 +510,11 @@ function securedForm(btn, r) {
   const f = box.querySelector('.sf'), q = c => f.querySelector(c);
   const fill = () => { const m = prefs[q('.sp').value]; q('.st').value = m ? m[1] : ''; q('.sr').value = m ? m[3] : ''; q('.sw').value = q('.sg').value = m ? m[2] : prefs[0][2]; };
   q('.sp').onchange = fill; fill();
-  q('.sv').onclick = () => act({op: 'secured', reference: r.Reference, tier: q('.st').value, price: q('.sr').value, wanted: q('.sw').value, got: q('.sg').value});
+  q('.sv').onclick = () => act({op: 'secured', reference: r.Reference, tier: q('.st').value, price: q('.sr').value, wanted: q('.sw').value, got: q('.sg').value}, 'Saved');
 }
-async function act(body) {
+async function act(body, reloadMsg) {
   if (busyAct) return; busyAct = true;
-  try { await api({action: 'adminSet', token: TOKEN, ...body}); toast('Updated'); await loadReq(); } catch (e) { toast(e.message); }
+  try { await api({action: 'adminSet', token: TOKEN, ...body}); if (reloadMsg) return reloadWith(reloadMsg); toast('Updated'); await loadReq(); } catch (e) { toast(e.message); }
   busyAct = false;
 }
 let busyAct = false;
@@ -485,18 +524,18 @@ document.addEventListener('click', async e => {
   if (b.dataset.view) { view = b.dataset.view; render(); return; }
   if (b.dataset.otp) { const c = REQ.find(x => x.Reference === b.dataset.otp), ev = C.events.find(x => x.id === c.EventId);
     const m = `Hi ${c.Name}! This is Hanul Services. We are logging in to your ${ev && ev.website || 'ticketing'} account now. Please send the code you just received for that account. Do not send any bank or e-wallet OTP. Thank you!`;
-    (navigator.clipboard ? navigator.clipboard.writeText(m) : Promise.reject()).then(() => toast('OTP message copied'), () => prompt('Copy this message:', m)); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(m) : Promise.reject()).then(() => toast('OTP message copied'), () => uiCopy(m)); return; }
   if (b.dataset.r) return loadReq();
   if (b.dataset.copy) { const [ref, k] = b.dataset.copy.split('|'); navigator.clipboard?.writeText(logins[ref][k]).then(() => toast('Copied')); return; }
   if (b.dataset.login) { try { logins[b.dataset.login] = await api({action: 'adminLogin', token: TOKEN, reference: b.dataset.login}); render(); } catch (x) { toast(x.message); } return; }
   const r = REQ.find(x => x.Reference === b.dataset.ref), op = b.dataset.op;
-  if (op === 'copymsg') { const t = message(r); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Message copied. Paste it in Viber.'), () => prompt('Copy this message:', t)); return; }
+  if (op === 'copymsg') { const t = message(r); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Message copied. Paste it in Viber.'), () => uiCopy(t)); return; }
   if (op === 'secured') return securedForm(b, r);
   if (op === 'revoked') return revokedForm(b, r);
   if (op === 'reject') return rejectForm(b, r);
   if (op === 'queue') return act({op, reference: r.Reference, mark: b.dataset.mark});
   const ask = {verify: 'Did you see the money in your account?', cancel: 'Cancel this request?', unsuccessful: 'Mark as unsuccessful?', refunded: 'Have you already sent the refund?', accept: 'Give this client a slot?', clientcancel: 'Cancel this paid request? The client gets back the ticket amount and the refundable part of the fee.', orgcancel: 'Sale cancelled by the organizer? The client gets a 100% refund.', delete: 'Delete this request and its images for good?'}[op];
-  if (confirm(ask)) act({op, reference: r.Reference});
+  uiConfirm(ask, op === 'delete' ? 'Delete' : 'Yes').then(ok => ok && act({op, reference: r.Reference}, op === 'delete' ? 'Request deleted' : ''));
 });
 document.addEventListener('change', e => {
   const id = e.target.id;
@@ -538,11 +577,11 @@ document.addEventListener('input', e => {
 document.addEventListener('toggle', e => { const mk = e.target.dataset?.more; if (mk) e.target.open ? moreOpen.add(mk) : moreOpen.delete(mk); if (e.target.classList?.contains('evd')) { const ev = C.events[+e.target.dataset.i]; if (ev) e.target.open ? open.add(ev.id) : open.delete(ev.id); } }, true);
 async function removeEvent(i) {
   const e = C.events[i];
-  if (!confirm('Remove "' + (e.name || 'this event') + '"? It is saved right away, together with your other changes. Requests stay in the sheet.')) return;
+  if (!await uiConfirm('Remove "' + (e.name || 'this event') + '"? It is saved right away, together with your other changes. Requests stay in the sheet.', 'Remove')) return;
   C.events.splice(i, 1);
   const back = m => { C.events.splice(i, 0, e); render(); toast('Not removed: ' + m); };
   const p = problems(); if (p) return back(p);
-  try { if (CFG.SUBMIT_URL) await api({action: 'adminSave', token: TOKEN, config: C}); else localStorage.setItem(DEMO_KEY, JSON.stringify(C)); dirty = false; const y = scrollY; render(); scrollTo(0, y); toast('Event removed'); }
+  try { if (CFG.SUBMIT_URL) await api({action: 'adminSave', token: TOKEN, config: C}); else localStorage.setItem(DEMO_KEY, JSON.stringify(C)); dirty = false; reloadWith('Event removed'); }
   catch (x) { back(x.message); }
 }
 document.addEventListener('click', e => {
@@ -575,11 +614,14 @@ function problems() {
 $('#saveBtn').onclick = async () => {
   const p = problems(); if (p) return toast(p);
   const b = $('#saveBtn'); b.disabled = true;
-  try { if (CFG.SUBMIT_URL) await api({action: 'adminSave', token: TOKEN, config: C}); else localStorage.setItem(DEMO_KEY, JSON.stringify(C)); dirty = false; toast('Saved'); }
+  try { if (CFG.SUBMIT_URL) await api({action: 'adminSave', token: TOKEN, config: C}); else localStorage.setItem(DEMO_KEY, JSON.stringify(C)); dirty = false; reloadWith('Saved'); }
   catch (e) { toast('Not saved: ' + e.message); }
   b.disabled = false;
 };
-addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+/* Unsaved edits are kept as a draft instead of using the browser's "Leave site?" pop-up. */
+const keepDraft = () => { if (dirty && C) try { localStorage.setItem(DRAFT_KEY, JSON.stringify({base: BASE_CONFIG, c: C})); } catch (e) {} };
+addEventListener('pagehide', keepDraft);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepDraft(); });
 if (CFG.SUBMIT_URL) {
   try { TOKEN = localStorage.getItem('hanul_admin') || ''; } catch (e) {}
   login(); if (TOKEN) load().catch(() => {});
